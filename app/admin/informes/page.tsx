@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ClarityReport } from "@/components/admin-clarity-report";
+import { loadClarityLive } from "@/lib/clarity-live";
 import { AdminLogin, AdminShell, NoAccess } from "@/components/admin-shell";
 import { DateRange } from "@/components/admin-date-range";
 import { KpiStrip, type Kpi } from "@/components/admin-kpis";
@@ -72,6 +73,7 @@ export default async function AdminInformesPage({
       {view === "comportamiento" ? (
         <ClarityReport
           orders={orders === null ? null : buildSalesReport(orders, "2026-11-11", "2026-12-10").orderCount}
+          live={await loadClarityLive(3)}
         />
       ) : orders === null ? (
         <div className="card mt-8 p-8 text-center">
