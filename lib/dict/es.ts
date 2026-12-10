@@ -60,7 +60,7 @@ export const es = {
     body: "Aprietas un botón y el agua fría que hoy se va al drenaje regresa al calentador. Sin obra, sin cambiar tu calentador, sin cambiar tu rutina.",
     ctaPrimary: "Comprar desde",
     ctaSecondary: "Ver cómo funciona",
-    note: "Envío a todo México · Garantía de hasta 2 años · Pago con tarjeta, MSI, OXXO y SPEI",
+    note: "Envío a todo México · Garantía de hasta 2 años · Pago con tarjeta, 3 y 6 MSI, OXXO y SPEI",
     scroll: "Baja para ver el ahorro",
     chips: [
       "Ahorra hasta 50% del agua de tu regadera",
@@ -379,7 +379,7 @@ export const es = {
   },
 
   pdp: {
-    msi: "o hasta 6 meses sin intereses de {monthly} con tarjetas participantes",
+    msi: "o 3 y 6 meses sin intereses: desde {monthly} al mes con tarjetas participantes",
     delivery: "Recíbelo entre el {from} y el {to}",
     deliveryNote: "pidiendo hoy, con envío estándar",
     risk: "Devolución de 7 días y garantía de hasta 2 años. Compra sin riesgo.",
@@ -464,6 +464,7 @@ export const es = {
     shipping: "Envío gratis en pedidos desde {amount}",
     promo: "Hasta el 31 de octubre: envío gratis en todos los modelos + 3 meses sin intereses",
     mx: "Hecho en México · Garantía de hasta 2 años",
+    msi: "Paga a 3 o 6 meses sin intereses con tarjetas participantes",
   },
 
   blackFriday: {
@@ -480,6 +481,27 @@ export const es = {
     open: "Ver la promo de Black Friday",
     close: "Cerrar",
     note: "No se acumula con otros cupones. Hasta agotar existencias.",
+  },
+
+  navidad: {
+    title: "Navidad Hydroloop",
+    lastDay: "Navidad: último día",
+    offWord: "OFF",
+    headline: "en la segunda unidad",
+    kit: "Kit de instalación de regalo con cada equipo",
+    msi: "3 y 6 meses sin intereses",
+    msiShort: "3 y 6 MSI",
+    msiFrom: "desde {monthly} al mes",
+    shipping: "Envío gratis a todo México",
+    endsIn: "Termina en",
+    cta: "Ver equipos",
+    note: "El descuento va en la unidad más barata de cada par. No se acumula con cupones. Válido hasta el {date}; pide a tiempo para recibir antes de Navidad.",
+    price: "2ª unidad a {price}",
+    bubble: "Lleva 2 equipos y el segundo tiene {percent}% menos. Kit de instalación de regalo con cada uno y 3 o 6 meses sin intereses.",
+    bubbleTag: "Navidad",
+    bar: "{percent}% en la 2ª unidad + kit de regalo · 3 y 6 MSI",
+    open: "Ver la promo de Navidad",
+    close: "Cerrar",
   },
 
   buenFin: {

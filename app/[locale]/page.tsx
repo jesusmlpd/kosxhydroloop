@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BlackFridayHero } from "@/components/black-friday";
 import { BuenFinStrip } from "@/components/buen-fin";
+import { NavidadHero } from "@/components/navidad";
 import { Counter } from "@/components/counter";
 import { FaqList } from "@/components/faq-list";
 import { Marquee } from "@/components/marquee";
@@ -68,6 +69,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         }}
       />
       <BlackFridayHero locale={locale} dict={dict} />
+      <NavidadHero locale={locale} dict={dict} />
       {/* ---------------------------------------------------------------
           Hero. La foto real del equipo cayendo al agua, a sangre completa:
           producto a la izquierda, copy a la derecha sobre agua oscurecida.

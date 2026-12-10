@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BlackFridayBar, useBlackFriday } from "@/components/black-friday";
+import { NavidadBar, useNavidad } from "@/components/navidad";
 import { OfferCountdown } from "@/components/offer-countdown";
 import { commerce, formatMoney } from "@/lib/commerce";
 import type { Dict } from "@/lib/dict";
@@ -24,6 +25,7 @@ export function AnnouncementBar({
 }) {
   const [slide, setSlide] = useState(0);
   const blackFriday = useBlackFriday();
+  const navidad = useNavidad();
 
   const { promo } = settings;
   const bannerText = locale === "en" ? promo.bannerEn : promo.bannerEs;
@@ -40,6 +42,7 @@ export function AnnouncementBar({
             amount: formatMoney(commerce.shipping.freeFromCents, locale),
           })}
     </span>,
+    <span key="msi">{dict.announcement.msi}</span>,
     <span key="mx">{dict.announcement.mx}</span>,
   ];
 
@@ -54,6 +57,14 @@ export function AnnouncementBar({
     return (
       <div className="flex min-h-[42px] items-center justify-center bg-black px-4 text-center text-[13.5px] text-white">
         <BlackFridayBar dict={dict.blackFriday} />
+      </div>
+    );
+  }
+
+  if (navidad.live) {
+    return (
+      <div className="flex min-h-[42px] items-center justify-center bg-[#0d3b27] px-4 text-center text-[13.5px] text-white">
+        <NavidadBar dict={dict.navidad} />
       </div>
     );
   }

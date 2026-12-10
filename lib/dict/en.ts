@@ -59,7 +59,7 @@ export const en: Dict = {
     body: "Press a button and the cold water that runs down the drain today goes back to the heater. No construction, no new heater, no change to your routine.",
     ctaPrimary: "Buy from",
     ctaSecondary: "See how it works",
-    note: "Shipping across Mexico · Up to 2 year warranty · Card, installments, OXXO and SPEI",
+    note: "Shipping across Mexico · Up to 2 year warranty · Card, 3 or 6 installments, OXXO and SPEI",
     scroll: "Scroll to see the savings",
     chips: [
       "Save up to 50% of your shower water",
@@ -378,7 +378,7 @@ export const en: Dict = {
   },
 
   pdp: {
-    msi: "or up to 6 interest-free payments of {monthly} with participating cards",
+    msi: "or 3 or 6 interest-free installments: from {monthly} a month with participating cards",
     delivery: "Get it between {from} and {to}",
     deliveryNote: "ordering today, standard shipping",
     risk: "7 day returns and up to a 2 year warranty. Zero-risk purchase.",
@@ -463,6 +463,7 @@ export const en: Dict = {
     shipping: "Free shipping on orders over {amount}",
     promo: "Until October 31: free shipping on every model + 3 interest-free installments",
     mx: "Made in Mexico · Warranty up to 2 years",
+    msi: "Pay in 3 or 6 interest-free installments with participating cards",
   },
 
   blackFriday: {
@@ -479,6 +480,27 @@ export const en: Dict = {
     open: "See the Black Friday deal",
     close: "Close",
     note: "Cannot be combined with other coupons. While supplies last.",
+  },
+
+  navidad: {
+    title: "Hydroloop Christmas",
+    lastDay: "Christmas deal: last day",
+    offWord: "OFF",
+    headline: "the second unit",
+    kit: "Free installation kit with every unit",
+    msi: "3 or 6 interest-free installments",
+    msiShort: "3 or 6 installments",
+    msiFrom: "from {monthly} a month",
+    shipping: "Free shipping across Mexico",
+    endsIn: "Ends in",
+    cta: "See products",
+    note: "The discount goes on the cheaper unit of each pair. Cannot be combined with coupons. Valid until {date}; order in time to get it before Christmas.",
+    price: "2nd unit at {price}",
+    bubble: "Buy 2 units and the second one is {percent}% off. Free installation kit with each and 3 or 6 interest-free installments.",
+    bubbleTag: "Xmas",
+    bar: "{percent}% off the 2nd unit + free kit · 3 or 6 installments",
+    open: "See the Christmas deal",
+    close: "Close",
   },
 
   buenFin: {
