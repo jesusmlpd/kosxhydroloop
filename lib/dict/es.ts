@@ -500,6 +500,7 @@ export const es = {
     bubble: "Lleva 2 equipos y el segundo tiene {percent}% menos. Kit de instalación de regalo con cada uno y 3 o 6 meses sin intereses.",
     bubbleTag: "Navidad",
     bar: "{percent}% en la 2ª unidad + kit de regalo · 3 y 6 MSI",
+    barShort: "2ª unidad -{percent}% · 3 y 6 MSI",
     open: "Ver la promo de Navidad",
     close: "Cerrar",
   },

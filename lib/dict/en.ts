@@ -499,6 +499,7 @@ export const en: Dict = {
     bubble: "Buy 2 units and the second one is {percent}% off. Free installation kit with each and 3 or 6 interest-free installments.",
     bubbleTag: "Xmas",
     bar: "{percent}% off the 2nd unit + free kit · 3 or 6 installments",
+    barShort: "2nd unit -{percent}% · 3 or 6 installments",
     open: "See the Christmas deal",
     close: "Close",
   },

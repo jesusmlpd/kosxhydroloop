@@ -2,15 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { cart } from "@/lib/cart";
+import { useNavidad } from "@/components/navidad";
 import { formatMoney } from "@/lib/commerce";
 import type { Dict } from "@/lib/dict";
 import type { Locale } from "@/lib/i18n";
 import type { Product } from "@/lib/site";
 
 /**
- * Barra de compra fija en movil. Aparece cuando el boton principal ya salio
- * de la pantalla, para que "Agregar al carrito" nunca quede a tres pantallas
- * de distancia. En escritorio no existe: alla el panel de compra es sticky.
+ * Barra de compra fija en movil. Se ve siempre que el boton principal no esta
+ * en pantalla, tambien al llegar: en Clarity, 7 de cada 10 visitas desde los
+ * anuncios se iban sin bajar a "Agregar al carrito" (queda en la segunda
+ * pantalla). Se esconde solo mientras el boton principal se ve.
+ * En escritorio no existe: alla el panel de compra es sticky.
  */
 export function StickyBuyBar({
   product,
@@ -24,6 +27,7 @@ export function StickyBuyBar({
   dict: Dict;
 }) {
   const [visible, setVisible] = useState(false);
+  const navidad = useNavidad();
 
   useEffect(() => {
     const anchor = document.getElementById("buy-anchor");
@@ -36,14 +40,15 @@ export function StickyBuyBar({
         setVisible(window.scrollY > 480);
         return;
       }
-      setVisible(anchor.getBoundingClientRect().top < 0);
+      const rect = anchor.getBoundingClientRect();
+      setVisible(rect.bottom < 0 || rect.top > window.innerHeight);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
 
     let observer: IntersectionObserver | null = null;
     if (anchor && typeof IntersectionObserver !== "undefined") {
       observer = new IntersectionObserver(
-        ([entry]) => setVisible(!entry.isIntersecting && entry.boundingClientRect.top < 0),
+        ([entry]) => setVisible(!entry.isIntersecting),
         { threshold: 0 },
       );
       observer.observe(anchor);
@@ -69,6 +74,9 @@ export function StickyBuyBar({
           <p className="text-[15px] font-bold tabular-nums">
             {formatMoney(product.priceCents, locale, product.currency)}{" "}
             <span className="text-[11px] font-medium text-ink-3">{dict.products.ivaIncluded}</span>
+          </p>
+          <p className="text-[11.5px] font-semibold leading-tight text-[#0f7a5f] dark:text-[#5fd6b0]">
+            {navidad.live && !product.accessory ? dict.navidad.barShort.replace("{percent}", String(navidad.percentOff)) : dict.navidad.msiShort}
           </p>
         </div>
         <button
