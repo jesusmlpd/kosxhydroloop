@@ -56,7 +56,7 @@ export async function POST(request: Request) {
 
   // Buen Fin: el kit de regalo no es una línea del pedido, se avisa para empacarlo.
   if (totals.giftKits > 0) {
-    const gift = `Buen Fin: incluir ${totals.giftKits} kit(s) de instalación gratis.`;
+    const gift = `Promo: incluir ${totals.giftKits} kit(s) de instalación gratis.`;
     customer.notes = [customer.notes, gift].filter(Boolean).join(" · ");
   }
 
@@ -125,8 +125,8 @@ export async function POST(request: Request) {
                 submit: {
                   message:
                     locale === "en"
-                      ? `Includes ${totals.giftKits} free installation kit(s) (Buen Fin).`
-                      : `Incluye ${totals.giftKits} kit(s) de instalación de regalo (Buen Fin).`,
+                      ? `Includes ${totals.giftKits} free installation kit(s).`
+                      : `Incluye ${totals.giftKits} kit(s) de instalación de regalo.`,
                 },
               },
             }

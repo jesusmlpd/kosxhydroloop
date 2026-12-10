@@ -379,7 +379,7 @@ export const es = {
   },
 
   pdp: {
-    msi: "o 3 meses sin intereses de {monthly} con tarjetas participantes",
+    msi: "o hasta 6 meses sin intereses de {monthly} con tarjetas participantes",
     delivery: "Recíbelo entre el {from} y el {to}",
     deliveryNote: "pidiendo hoy, con envío estándar",
     risk: "Devolución de 7 días y garantía de hasta 2 años. Compra sin riesgo.",
@@ -491,7 +491,7 @@ export const es = {
     discount: "10% de descuento al llevar 2 o más equipos",
     shippingTitle: "Envío gratis + MSI",
     shipping: "Envío gratis a todo México",
-    msi: "3 meses sin intereses con tarjetas participantes",
+    msi: "Hasta 6 meses sin intereses con tarjetas participantes",
     cta: "Ver productos",
     endsIn: "Termina en",
     open: "Ver las promos del Buen Fin",
@@ -597,6 +597,7 @@ export const es = {
     couponRemove: "Quitar código",
     couponInvalid: "Ese código no existe o ya venció.",
     couponApplied: "Código {code} aplicado, {percent}% menos.",
+    secondUnitApplied: "Promo Navidad: {percent}% menos en la segunda unidad.",
     maxStock: "Es todo el inventario disponible.",
     freeShippingMissing: "Te faltan {amount} para el envío gratis.",
     freeShippingGot: "Ya tienes envío gratis.",

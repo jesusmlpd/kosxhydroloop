@@ -37,8 +37,8 @@ export const commerce = {
     percentOff: 10,
   },
 
-  /** Meses sin intereses que se anuncian (autorizado: solo 3). */
-  msiMonths: 3,
+  /** Meses sin intereses que se anuncian: hasta 6 (activado en Stripe el 10 dic 2026; antes solo 3). */
+  msiMonths: 6,
 
   /**
    * Black Friday + Cyber Monday 2026: cupón que solo vale dentro de la ventana y
@@ -50,6 +50,18 @@ export const commerce = {
     percentOff: 10,
     startsAt: "2026-11-27T00:00:00-06:00",
     endsAt: "2026-11-30T23:59:59-06:00",
+  },
+
+  /**
+   * Navidad 2026: con 2 o más equipos, descuento solo en la segunda unidad (en
+   * cada par, la más barata) y kit de instalación de regalo por equipo. No se
+   * suma a un cupón: se aplica el que más le convenga al cliente. Se edita en el panel.
+   */
+  secondUnit: {
+    enabled: true,
+    percentOff: 15,
+    startsAt: "2026-12-10T00:00:00-06:00",
+    endsAt: "2026-12-19T23:59:59-06:00",
   },
 
   /** Reserva del carrito. En minutos. Poner 0 la apaga. */
@@ -210,9 +222,24 @@ export function priceCart(
     promoLive && equipmentUnits >= commerce.buenFin.minUnitsForDiscount
       ? Math.round((equipmentCents * commerce.buenFin.percentOff) / 100)
       : 0;
-  const useBuenFin = buenFinDiscount > couponDiscount;
-  const discountCents = useBuenFin ? buenFinDiscount : couponDiscount;
-  const giftKits = promoLive ? equipmentUnits : 0;
+  // Navidad: 15% solo a la segunda unidad. Con n equipos, la mitad (hacia abajo)
+  // de las unidades más baratas lleva el descuento.
+  const christmasLive = secondUnitLive(now);
+  let secondUnitDiscount = 0;
+  if (christmasLive && equipmentUnits >= 2) {
+    const unitPrices = priced
+      .filter((line) => isEquipment(line.id))
+      .flatMap((line) => Array.from({ length: line.qty }, () => line.unitCents))
+      .sort((a, b) => a - b);
+    const discounted = unitPrices.slice(0, Math.floor(unitPrices.length / 2));
+    const base = discounted.reduce((sum, cents) => sum + cents, 0);
+    secondUnitDiscount = Math.round((base * commerce.secondUnit.percentOff) / 100);
+  }
+  const bestPromo = Math.max(buenFinDiscount, secondUnitDiscount);
+  const usePromo = bestPromo > couponDiscount;
+  const useBuenFin = usePromo && buenFinDiscount >= secondUnitDiscount;
+  const discountCents = usePromo ? bestPromo : couponDiscount;
+  const giftKits = promoLive || christmasLive ? equipmentUnits : 0;
   const afterDiscount = subtotalCents - discountCents;
 
   const freeShippingPromo =
@@ -241,7 +268,7 @@ export function priceCart(
     freeShippingMissingCents,
     taxIncludedCents,
     totalCents,
-    couponCode: useBuenFin ? "BUENFIN" : (coupon?.code ?? null),
+    couponCode: usePromo ? (useBuenFin ? "BUENFIN" : "NAVIDAD") : (coupon?.code ?? null),
     giftKits,
   };
 }
@@ -267,5 +294,11 @@ export function promoRemaining(now = Date.now()) {
 /** true dentro de la ventana de Black Friday y con el interruptor del panel encendido. */
 export function blackFridayLive(now = Date.now()) {
   const { enabled, startsAt, endsAt } = commerce.blackFriday;
+  return enabled && now >= new Date(startsAt).getTime() && now <= new Date(endsAt).getTime();
+}
+
+/** true dentro de la ventana de Navidad (segunda unidad + kit) y con el interruptor del panel encendido. */
+export function secondUnitLive(now = Date.now()) {
+  const { enabled, startsAt, endsAt } = commerce.secondUnit;
   return enabled && now >= new Date(startsAt).getTime() && now <= new Date(endsAt).getTime();
 }

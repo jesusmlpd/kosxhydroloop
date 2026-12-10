@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { BlackFridayApply, useBlackFriday } from "@/components/black-friday";
 import { cart } from "@/lib/cart";
-import { findCoupon } from "@/lib/commerce";
+import { commerce, findCoupon } from "@/lib/commerce";
 import type { Dict } from "@/lib/dict";
 import { fill } from "@/lib/i18n";
 
@@ -30,6 +30,15 @@ export function CheckoutCoupon({
     setError(false);
     cart.applyCoupon(found.code);
     setValue("");
+  }
+
+  // La promo de Navidad no es un cupón: se avisa y no se puede quitar.
+  if (couponCode === "NAVIDAD") {
+    return (
+      <p className="mt-4 rounded-xl bg-mist px-4 py-3 text-[13px] text-ink-2">
+        {fill(dict.cart.secondUnitApplied, { percent: commerce.secondUnit.percentOff })}
+      </p>
+    );
   }
 
   if (couponCode) {
