@@ -56,6 +56,8 @@ export type StoreSettings = {
   /** Promo Buen Fin (kit gratis y 10% con 2 equipos, 13 al 17 de noviembre). Encendida por defecto. */
   buenFin: { enabled: boolean };
   blackFriday: { enabled: boolean; code: string; percentOff: number; startsAt: string; endsAt: string };
+  /** Navidad: % de descuento en la segunda unidad + kit de regalo, entre dos fechas. */
+  secondUnit: { enabled: boolean; percentOff: number; startsAt: string; endsAt: string };
   checkout: {
     /** Pago corto: solo nombre y correo; Stripe pide dirección y teléfono en su pantalla. */
     short: boolean;
@@ -90,6 +92,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   },
   buenFin: { enabled: true },
   blackFriday: { ...commerce.blackFriday },
+  secondUnit: { ...commerce.secondUnit },
   checkout: { short: true },
 };
 
@@ -171,6 +174,12 @@ export function sanitizeSettings(input: unknown): StoreSettings {
       startsAt: date(raw.blackFriday?.startsAt, d.blackFriday.startsAt) ?? d.blackFriday.startsAt,
       endsAt: date(raw.blackFriday?.endsAt, d.blackFriday.endsAt) ?? d.blackFriday.endsAt,
     },
+    secondUnit: {
+      enabled: raw.secondUnit?.enabled === undefined ? d.secondUnit.enabled : Boolean(raw.secondUnit.enabled),
+      percentOff: int(raw.secondUnit?.percentOff, 1, 90, d.secondUnit.percentOff),
+      startsAt: date(raw.secondUnit?.startsAt, d.secondUnit.startsAt) ?? d.secondUnit.startsAt,
+      endsAt: date(raw.secondUnit?.endsAt, d.secondUnit.endsAt) ?? d.secondUnit.endsAt,
+    },
     checkout: { short: raw.checkout?.short === undefined ? d.checkout.short : Boolean(raw.checkout.short) },
   };
 
@@ -225,6 +234,7 @@ export function applySettings(settings: StoreSettings) {
   commerce.shipping.freeUntil = settings.shipping.freeUntil;
   commerce.buenFin.enabled = settings.buenFin.enabled;
   Object.assign(commerce.blackFriday, settings.blackFriday);
+  Object.assign(commerce.secondUnit, settings.secondUnit);
 
   commerce.coupons = settings.coupons
     .filter((coupon) => coupon.enabled)

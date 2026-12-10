@@ -378,7 +378,7 @@ export const en: Dict = {
   },
 
   pdp: {
-    msi: "or 3 interest-free payments of {monthly} with participating cards",
+    msi: "or up to 6 interest-free payments of {monthly} with participating cards",
     delivery: "Get it between {from} and {to}",
     deliveryNote: "ordering today, standard shipping",
     risk: "7 day returns and up to a 2 year warranty. Zero-risk purchase.",
@@ -490,7 +490,7 @@ export const en: Dict = {
     discount: "10% off when you buy 2 or more units",
     shippingTitle: "Free shipping + installments",
     shipping: "Free shipping across Mexico",
-    msi: "3 interest-free installments with participating cards",
+    msi: "Up to 6 interest-free installments with participating cards",
     cta: "See products",
     endsIn: "Ends in",
     open: "See the Buen Fin deals",

@@ -68,6 +68,12 @@ export function StoreEditor({
   const [shortCheckout, setShortCheckout] = useState(initial.checkout.short);
   const [buenFinOn, setBuenFinOn] = useState(initial.buenFin.enabled);
 
+  const [secondUnit, setSecondUnit] = useState({
+    enabled: initial.secondUnit.enabled,
+    percentOff: String(initial.secondUnit.percentOff),
+    startsAt: dayOf(initial.secondUnit.startsAt),
+    endsAt: dayOf(initial.secondUnit.endsAt),
+  });
   const [blackFriday, setBlackFriday] = useState({
     enabled: initial.blackFriday.enabled,
     code: initial.blackFriday.code,
@@ -136,6 +142,12 @@ export function StoreEditor({
             promo: { endsAt: endOfDay(endsAt), bannerEnabled, bannerEs, bannerEn, popupEnabled, popupEs, popupEn },
             checkout: { short: shortCheckout },
             buenFin: { enabled: buenFinOn },
+            secondUnit: {
+              enabled: secondUnit.enabled,
+              percentOff: Number(secondUnit.percentOff),
+              startsAt: secondUnit.startsAt ? `${secondUnit.startsAt}T00:00:00-06:00` : "",
+              endsAt: endOfDay(secondUnit.endsAt) ?? "",
+            },
             blackFriday: {
               enabled: blackFriday.enabled,
               code: blackFriday.code,
@@ -240,6 +252,38 @@ export function StoreEditor({
                 type="date"
                 value={blackFriday[key]}
                 onChange={(event) => setBlackFriday((cur) => ({ ...cur, [key]: event.target.value }))}
+                className="field mt-1.5"
+              />
+            </label>
+          ))}
+        </div>
+      </section>
+      ) : null}
+
+      {section === "envio-promos" ? (
+      <section className="card p-6">
+        <h2 className="text-[18px]">Navidad: descuento en la 2ª unidad</h2>
+        <p className="mt-1 text-[14px] text-ink-2">
+          Con 2 o más equipos en el carrito, el descuento va solo en la segunda unidad (en cada par, la más barata) y
+          se avisa un kit de instalación de regalo por equipo para empacarlo. No se suma a un cupón: se aplica el que
+          más le convenga al cliente. Solo vale entre las dos fechas (de las 00:00 del inicio a las 23:59 del final).
+        </p>
+        <div className="mt-4">
+          <Toggle
+            label="Promo Navidad"
+            checked={secondUnit.enabled}
+            onChange={(enabled) => setSecondUnit((cur) => ({ ...cur, enabled }))}
+          />
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <Num label="Descuento en la 2ª unidad (%)" value={secondUnit.percentOff} onChange={(percentOff) => setSecondUnit((cur) => ({ ...cur, percentOff }))} />
+          {(["startsAt", "endsAt"] as const).map((key) => (
+            <label key={key} className="block">
+              <span className="text-[13px] font-medium text-ink-2">{key === "startsAt" ? "Empieza el" : "Termina el"}</span>
+              <input
+                type="date"
+                value={secondUnit[key]}
+                onChange={(event) => setSecondUnit((cur) => ({ ...cur, [key]: event.target.value }))}
                 className="field mt-1.5"
               />
             </label>
