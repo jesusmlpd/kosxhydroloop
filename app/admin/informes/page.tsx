@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ClarityReport } from "@/components/admin-clarity-report";
 import { AdminLogin, AdminShell, NoAccess } from "@/components/admin-shell";
 import { DateRange } from "@/components/admin-date-range";
 import { KpiStrip, type Kpi } from "@/components/admin-kpis";
@@ -26,7 +28,7 @@ const change = (now: number, before: number) => (before > 0 ? ((now - before) / 
 export default async function AdminInformesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; desde?: string; hasta?: string }>;
+  searchParams: Promise<{ error?: string; desde?: string; hasta?: string; vista?: string }>;
 }) {
   const search = await searchParams;
   const access = await adminAccess("informes");
@@ -50,12 +52,28 @@ export default async function AdminInformesPage({
     timeZone: PANEL_TZ,
   }).format(new Date());
 
+  const view = search.vista === "comportamiento" ? "comportamiento" : "ventas";
   const orders = await loadOrders();
-  const recovery = await loadStats().catch(() => null);
+  const recovery = view === "ventas" ? await loadStats().catch(() => null) : null;
 
   return (
     <AdminShell active="/admin/informes" title="Informes">
-      {orders === null ? (
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        {(["ventas", "comportamiento"] as const).map((value) => (
+          <Link
+            key={value}
+            href={value === "ventas" ? "/admin/informes" : "/admin/informes?vista=comportamiento"}
+            className={`rounded-full px-4 py-2 text-[13.5px] font-semibold ${view === value ? "bg-invert text-invert-fg" : "bg-surface text-ink-2"}`}
+          >
+            {value === "ventas" ? "Ventas" : "Comportamiento web (Clarity)"}
+          </Link>
+        ))}
+      </div>
+      {view === "comportamiento" ? (
+        <ClarityReport
+          orders={orders === null ? null : buildSalesReport(orders, "2026-11-11", "2026-12-10").orderCount}
+        />
+      ) : orders === null ? (
         <div className="card mt-8 p-8 text-center">
           <h2 className="text-[20px]">Stripe aún no está conectado</h2>
           <p className="mx-auto mt-3 max-w-md text-[14.5px] text-ink-2">
