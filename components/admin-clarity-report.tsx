@@ -4,7 +4,8 @@
  * se copian a mano del panel; para actualizar, cambia CLARITY y la fecha.
  */
 
-import type { ClarityLive } from "@/lib/clarity-live";
+import type { ClarityLive, ClarityRange } from "@/lib/clarity-live";
+import { formatDay } from "@/lib/date-range";
 
 type Row = { label: string; value: number; text?: string };
 
@@ -81,7 +82,19 @@ const CLARITY = {
 
 const fmt = (n: number) => n.toLocaleString("es-MX");
 
-export function ClarityReport({ orders, live }: { orders: number | null; live: ClarityLive }) {
+type RangeProps = { since: string; until: string; requested: number; orders: number | null; data: ClarityRange };
+
+export function ClarityReport({
+  orders,
+  live,
+  range,
+  picker,
+}: {
+  orders: number | null;
+  live: ClarityLive;
+  range: RangeProps;
+  picker: React.ReactNode;
+}) {
   const sessions = 1726;
   const conversion = orders !== null ? (orders / sessions) * 100 : null;
 
@@ -105,6 +118,9 @@ export function ClarityReport({ orders, live }: { orders: number | null; live: C
           </a>
         </p>
       </div>
+
+      <div>{picker}</div>
+      <RangeSection range={range} />
 
       <LiveSection live={live} />
 
@@ -314,35 +330,93 @@ function LiveSection({ live }: { live: ClarityLive }) {
           </div>
         ))}
       </div>
-      {live.clicks.length || live.pages.length || live.referrers.length ? (
-        <div className="mt-6 grid gap-6 lg:grid-cols-3">
-          {live.clicks.length ? (
-            <div>
-              <h3 className="text-[14px] font-semibold">Señales de fricción</h3>
-              <ul className="mt-3 space-y-2 text-[14px]">
-                {live.clicks.map((c) => (
-                  <li key={c.label} className="flex justify-between gap-3">
-                    <span className="text-ink-2">{c.label}</span>
-                    <span className="tabular-nums">
-                      {c.pct !== null ? `${c.pct.toFixed(1)}% de sesiones` : fmt(c.sessions ?? 0)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          {live.pages.length ? (
-            <div>
-              <h3 className="text-[14px] font-semibold">Páginas más visitadas</h3>
-              <Bars rows={live.pages.map((p) => ({ ...p, label: p.label.replace(/^https?:\/\/[^/]+/, "") || "/" }))} />
-            </div>
-          ) : null}
-          {live.referrers.length ? (
-            <div>
-              <h3 className="text-[14px] font-semibold">De dónde llegan</h3>
-              <Bars rows={live.referrers} />
-            </div>
-          ) : null}
+      <Details clicks={live.clicks} pages={live.pages} referrers={live.referrers} />
+    </div>
+  );
+}
+
+function RangeSection({ range }: { range: RangeProps }) {
+  const { data } = range;
+  const title = range.since === range.until ? formatDay(range.since) : `${formatDay(range.since)} – ${formatDay(range.until)}`;
+  if (!data.days.length) {
+    return (
+      <div className="card p-6">
+        <h2 className="font-display text-[16px] font-bold">{title}</h2>
+        <p className="mt-2 max-w-2xl text-[14px] text-ink-2">
+          Todavía no hay días guardados en este rango. Clarity solo entrega los últimos 3 días, así que la tienda guarda
+          una copia cada noche a las 00:10 a partir del 10 de diciembre de 2026. Cada mañana aparece el día anterior y el
+          selector va sumando días.
+        </p>
+      </div>
+    );
+  }
+  const conversion = range.orders !== null && data.sessions ? (range.orders / data.sessions) * 100 : null;
+  const stats: Array<[string, string | null]> = [
+    ["Sesiones", data.sessions !== null ? fmt(data.sessions) : null],
+    ["Pedidos (Stripe)", range.orders !== null ? fmt(range.orders) : null],
+    ["Conversión", conversion !== null ? `${conversion.toFixed(2)}%` : null],
+    ["Scroll promedio", data.scrollDepth !== null ? `${data.scrollDepth.toFixed(1)}%` : null],
+    ["Tiempo activo", data.activeTime !== null ? `${Math.round(data.activeTime)} s` : null],
+    ["Páginas por sesión", data.pagesPerSession !== null ? data.pagesPerSession.toFixed(2) : null],
+  ];
+  return (
+    <div className="card p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-[16px] font-bold">{title}</h2>
+        <p className="text-[12.5px] text-ink-3">
+          {data.days.length === range.requested
+            ? `${data.days.length} ${data.days.length === 1 ? "día guardado" : "días guardados"}`
+            : `${data.days.length} de ${range.requested} días con datos guardados`}
+        </p>
+      </div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        {stats.map(([label, value]) => (
+          <div key={label}>
+            <p className="text-[12.5px] font-semibold text-ink-2">{label}</p>
+            <p className="mt-1 font-display text-[22px] font-bold tabular-nums">{value ?? "Sin dato"}</p>
+          </div>
+        ))}
+      </div>
+      <Details clicks={data.clicks} pages={data.pages} referrers={data.referrers} />
+    </div>
+  );
+}
+
+function Details({
+  clicks,
+  pages,
+  referrers,
+}: {
+  clicks: Array<{ label: string; pct: number | null; sessions: number | null }>;
+  pages: Row[];
+  referrers: Row[];
+}) {
+  if (!clicks.length && !pages.length && !referrers.length) return null;
+  return (
+    <div className="mt-6 grid gap-6 lg:grid-cols-3">
+      {clicks.length ? (
+        <div>
+          <h3 className="text-[14px] font-semibold">Señales de fricción</h3>
+          <ul className="mt-3 space-y-2 text-[14px]">
+            {clicks.map((c) => (
+              <li key={c.label} className="flex justify-between gap-3">
+                <span className="text-ink-2">{c.label}</span>
+                <span className="tabular-nums">{c.pct !== null ? `${c.pct.toFixed(1)}% de sesiones` : fmt(c.sessions ?? 0)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {pages.length ? (
+        <div>
+          <h3 className="text-[14px] font-semibold">Páginas más visitadas</h3>
+          <Bars rows={pages.map((p) => ({ ...p, label: p.label.replace(/^https?:\/\/[^/]+/, "") || "/" }))} />
+        </div>
+      ) : null}
+      {referrers.length ? (
+        <div>
+          <h3 className="text-[14px] font-semibold">De dónde llegan</h3>
+          <Bars rows={referrers} />
         </div>
       ) : null}
     </div>
