@@ -4,6 +4,8 @@
  * se copian a mano del panel; para actualizar, cambia CLARITY y la fecha.
  */
 
+import type { ClarityLive } from "@/lib/clarity-live";
+
 type Row = { label: string; value: number; text?: string };
 
 const CLARITY = {
@@ -79,7 +81,7 @@ const CLARITY = {
 
 const fmt = (n: number) => n.toLocaleString("es-MX");
 
-export function ClarityReport({ orders }: { orders: number | null }) {
+export function ClarityReport({ orders, live }: { orders: number | null; live: ClarityLive }) {
   const sessions = 1726;
   const conversion = orders !== null ? (orders / sessions) * 100 : null;
 
@@ -104,6 +106,9 @@ export function ClarityReport({ orders }: { orders: number | null }) {
         </p>
       </div>
 
+      <LiveSection live={live} />
+
+      <h2 className="pt-2 font-display text-[18px] font-bold">Foto de 30 días ({CLARITY.dateLabel})</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {CLARITY.kpis.map((k) => (
           <div key={k.label} className="card p-5">
@@ -262,5 +267,84 @@ function Bars({ rows }: { rows: Row[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+const LIVE_REASON: Record<string, string> = {
+  "sin-token": "Falta la variable CLARITY_API_TOKEN en Vercel.",
+  limite: "Clarity llegó al límite de 10 consultas del día. Vuelve a intentar mañana.",
+  "token-invalido": "Clarity rechazó el token. Genera uno nuevo en Clarity → Configuración → Exportación de datos.",
+  error: "Clarity no respondió. Se vuelve a intentar en unas horas.",
+};
+
+function LiveSection({ live }: { live: ClarityLive }) {
+  if (!live.ok) {
+    return (
+      <div className="card p-6">
+        <h2 className="font-display text-[16px] font-bold">En vivo: últimos 3 días</h2>
+        <p className="mt-2 text-[14px] text-ink-2">{LIVE_REASON[live.reason]}</p>
+      </div>
+    );
+  }
+  const updated = new Intl.DateTimeFormat("es-MX", {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "America/Mexico_City",
+  }).format(new Date(live.fetchedAt));
+  const stats: Array<[string, string | null]> = [
+    ["Sesiones", live.sessions !== null ? fmt(live.sessions) : null],
+    ["Páginas por sesión", live.pagesPerSession !== null ? live.pagesPerSession.toFixed(2) : null],
+    ["Scroll promedio", live.scrollDepth !== null ? `${live.scrollDepth.toFixed(1)}%` : null],
+    ["Tiempo activo", live.activeTime !== null ? `${Math.round(live.activeTime)} s` : null],
+  ];
+  return (
+    <div className="card p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-[16px] font-bold">En vivo: últimos {live.days} días</h2>
+        <p className="text-[12.5px] text-ink-3">Consultado {updated} · se actualiza cada 6 horas</p>
+      </div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {stats.map(([label, value]) => (
+          <div key={label}>
+            <p className="text-[12.5px] font-semibold text-ink-2">{label}</p>
+            <p className="mt-1 font-display text-[22px] font-bold tabular-nums">{value ?? "Sin dato"}</p>
+          </div>
+        ))}
+      </div>
+      {live.clicks.length || live.pages.length || live.referrers.length ? (
+        <div className="mt-6 grid gap-6 lg:grid-cols-3">
+          {live.clicks.length ? (
+            <div>
+              <h3 className="text-[14px] font-semibold">Señales de fricción</h3>
+              <ul className="mt-3 space-y-2 text-[14px]">
+                {live.clicks.map((c) => (
+                  <li key={c.label} className="flex justify-between gap-3">
+                    <span className="text-ink-2">{c.label}</span>
+                    <span className="tabular-nums">
+                      {c.pct !== null ? `${c.pct.toFixed(1)}% de sesiones` : fmt(c.sessions ?? 0)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {live.pages.length ? (
+            <div>
+              <h3 className="text-[14px] font-semibold">Páginas más visitadas</h3>
+              <Bars rows={live.pages.map((p) => ({ ...p, label: p.label.replace(/^https?:\/\/[^/]+/, "") || "/" }))} />
+            </div>
+          ) : null}
+          {live.referrers.length ? (
+            <div>
+              <h3 className="text-[14px] font-semibold">De dónde llegan</h3>
+              <Bars rows={live.referrers} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
 }
