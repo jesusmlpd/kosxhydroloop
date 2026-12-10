@@ -596,6 +596,7 @@ export const en: Dict = {
     couponRemove: "Remove code",
     couponInvalid: "That code does not exist or it expired.",
     couponApplied: "Code {code} applied, {percent}% off.",
+    secondUnitApplied: "Christmas deal: {percent}% off the second unit.",
     maxStock: "That is all the stock we have.",
     freeShippingMissing: "You are {amount} away from free shipping.",
     freeShippingGot: "You have free shipping.",

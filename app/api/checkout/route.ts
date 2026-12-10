@@ -125,7 +125,7 @@ export async function POST(request: Request) {
                 submit: {
                   message:
                     locale === "en"
-                      ? `Includes ${totals.giftKits} free installation kit(s) .`
+                      ? `Includes ${totals.giftKits} free installation kit(s).`
                       : `Incluye ${totals.giftKits} kit(s) de instalación de regalo.`,
                 },
               },

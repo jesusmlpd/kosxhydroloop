@@ -597,6 +597,7 @@ export const es = {
     couponRemove: "Quitar código",
     couponInvalid: "Ese código no existe o ya venció.",
     couponApplied: "Código {code} aplicado, {percent}% menos.",
+    secondUnitApplied: "Promo Navidad: {percent}% menos en la segunda unidad.",
     maxStock: "Es todo el inventario disponible.",
     freeShippingMissing: "Te faltan {amount} para el envío gratis.",
     freeShippingGot: "Ya tienes envío gratis.",
