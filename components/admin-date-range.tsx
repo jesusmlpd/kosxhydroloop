@@ -100,7 +100,7 @@ export function DateRange({ action, since, until, min, max, presets, maxSpan, up
   function apply() {
     const to = end ?? start;
     setOpen(false);
-    startTransition(() => router.push(`${action}?desde=${start}&hasta=${to}`));
+    startTransition(() => router.push(`${action}${action.includes("?") ? "&" : "?"}desde=${start}&hasta=${to}`));
   }
 
   const right = addMonths(view, 1);

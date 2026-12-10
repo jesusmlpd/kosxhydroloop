@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ClarityReport } from "@/components/admin-clarity-report";
-import { loadClarityLive } from "@/lib/clarity-live";
+import { loadClarityLive, loadClarityRange } from "@/lib/clarity-live";
 import { AdminLogin, AdminShell, NoAccess } from "@/components/admin-shell";
 import { DateRange } from "@/components/admin-date-range";
 import { KpiStrip, type Kpi } from "@/components/admin-kpis";
@@ -14,6 +14,8 @@ import { loadStats } from "@/lib/recovery";
 
 /** Primer dia seleccionable: desde que existe el checkout. */
 const FIRST_DAY = "2026-08-26";
+/** Primer día del historial de Clarity: el cron diario empezó a guardar aquí. */
+const CLARITY_FIRST_DAY = "2026-12-10";
 
 export const metadata: Metadata = {
   title: "Informes | Hydroloop®",
@@ -71,11 +73,14 @@ export default async function AdminInformesPage({
         ))}
       </div>
       {view === "comportamiento" ? (
-        <ClarityReport
-          orders={orders === null ? null : buildSalesReport(orders, "2026-11-11", "2026-12-10").orderCount}
-          live={await loadClarityLive(3)}
+        <ClarityView
+          search={search}
+          today={today}
+          updatedLabel={updatedLabel}
+          orders={orders}
         />
-      ) : orders === null ? (
+      ) : null}
+      {view === "comportamiento" ? null : orders === null ? (
         <div className="card mt-8 p-8 text-center">
           <h2 className="text-[20px]">Stripe aún no está conectado</h2>
           <p className="mx-auto mt-3 max-w-md text-[14.5px] text-ink-2">
@@ -285,5 +290,55 @@ function Bars({ rows }: { rows: Array<{ label: string; value: number; text: stri
         </li>
       ))}
     </ul>
+  );
+}
+
+async function ClarityView({
+  search,
+  today,
+  updatedLabel,
+  orders,
+}: {
+  search: { desde?: string; hasta?: string };
+  today: string;
+  updatedLabel: string;
+  orders: Awaited<ReturnType<typeof loadOrders>>;
+}) {
+  // El día de hoy todavía no termina: el historial llega hasta ayer.
+  const yesterday = addDay(today, -1);
+  const max = yesterday < CLARITY_FIRST_DAY ? CLARITY_FIRST_DAY : yesterday;
+  const { since, until } = resolveRange(search, {
+    min: CLARITY_FIRST_DAY,
+    max,
+    defaultSince: [CLARITY_FIRST_DAY, addDay(max, -6)].sort().pop()!,
+    defaultUntil: max,
+  });
+  const days: string[] = [];
+  for (let d = since; d <= until; d = addDay(d)) days.push(d);
+  const [range, live] = await Promise.all([loadClarityRange(since, until, days), loadClarityLive(3)]);
+
+  return (
+    <ClarityReport
+      orders={orders === null ? null : buildSalesReport(orders, "2026-11-11", "2026-12-10").orderCount}
+      live={live}
+      range={{
+        since,
+        until,
+        data: range,
+        requested: days.length,
+        orders: orders === null ? null : buildSalesReport(orders, since, until).orderCount,
+      }}
+      picker={
+        <DateRange
+          action="/admin/informes?vista=comportamiento"
+          since={since}
+          until={until}
+          min={CLARITY_FIRST_DAY}
+          max={max}
+          presets={buildPresets({ today: max, min: CLARITY_FIRST_DAY, lastDaysEnd: "today" })}
+          updatedLabel={updatedLabel}
+        />
+      }
+    />
   );
 }
