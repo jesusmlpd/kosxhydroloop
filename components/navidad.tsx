@@ -135,7 +135,8 @@ export function NavidadBubble({ locale, dict }: { locale: Locale; dict: Dict }) 
   const text = dict.navidad;
 
   return (
-    <div className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-3">
+    // En la página de producto, arriba de la barra de compra fija del celular.
+    <div className={`fixed right-4 z-40 flex flex-col items-end gap-3 ${/\/products\/[^/]+$/.test(pathname) ? "bottom-32 md:bottom-24" : "bottom-24"}`}>
       {open ? (
         <div role="dialog" aria-label={text.title} className="w-[300px] max-w-[calc(100vw-2rem)] rounded-3xl border border-[#f5c451]/40 bg-[#0d3b27] p-5 text-white shadow-[var(--shadow-lift)]">
           <div className="flex items-start justify-between gap-3">
