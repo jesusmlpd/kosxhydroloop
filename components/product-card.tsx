@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { BlackFridayPrice } from "@/components/black-friday";
+import { NavidadPrice } from "@/components/navidad";
 import { MercadoLibreButton } from "@/components/mercado-libre-button";
 import { QuickAdd } from "@/components/quick-add";
 import { Stars } from "@/components/stars";
@@ -87,6 +88,7 @@ export function ProductCard({
                 </span>
               </p>
               <BlackFridayPrice priceCents={product.priceCents} locale={locale} dict={dict.blackFriday} />
+              <NavidadPrice priceCents={product.priceCents} accessory={product.accessory} locale={locale} dict={dict.navidad} />
               <QuickAdd product={product} dict={dict} locale={locale} />
               {product.mercadoLibreUrl ? (
                 <MercadoLibreButton href={product.mercadoLibreUrl} productId={product.id} locale={locale} />
