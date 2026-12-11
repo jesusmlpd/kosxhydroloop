@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BehaviorCard } from "@/components/admin-behavior";
 import { ClarityReport } from "@/components/admin-clarity-report";
+import { loadBehavior } from "@/lib/stats";
 import { loadClarityLive, loadClarityRange } from "@/lib/clarity-live";
 import { AdminLogin, AdminShell, NoAccess } from "@/components/admin-shell";
 import { DateRange } from "@/components/admin-date-range";
@@ -315,9 +317,15 @@ async function ClarityView({
   });
   const days: string[] = [];
   for (let d = since; d <= until; d = addDay(d)) days.push(d);
-  const [range, live] = await Promise.all([loadClarityRange(since, until, days), loadClarityLive(3)]);
+  const behaviorDays = until === yesterday ? [...days, today] : days;
+  const [range, live, behavior] = await Promise.all([
+    loadClarityRange(since, until, days),
+    loadClarityLive(3),
+    loadBehavior(behaviorDays).catch(() => null),
+  ]);
 
   return (
+    <>
     <ClarityReport
       orders={orders === null ? null : buildSalesReport(orders, "2026-11-11", "2026-12-10").orderCount}
       live={live}
@@ -340,5 +348,7 @@ async function ClarityView({
         />
       }
     />
+    {behavior ? <BehaviorCard stats={behavior} since={since} until={behaviorDays[behaviorDays.length - 1]} /> : null}
+    </>
   );
 }

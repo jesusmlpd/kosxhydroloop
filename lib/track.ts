@@ -45,6 +45,19 @@ export function collect(event: "session" | "view_product" | "add_to_cart" | "che
   }
 }
 
+/** Comportamiento en la ficha: por dispositivo y fuente de la visita (lib/stats). */
+export function collectBehavior(name: string) {
+  try {
+    const device = window.matchMedia("(max-width: 767px)").matches ? "m" : "d";
+    const body = JSON.stringify({ e: "beh", b: name, v: device, s: sessionStorage.getItem("hl-src") ?? "directo" });
+    if (!navigator.sendBeacon?.("/api/collect", new Blob([body], { type: "application/json" }))) {
+      void fetch("/api/collect", { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true });
+    }
+  } catch {
+    // La medicion nunca debe romper la tienda.
+  }
+}
+
 /** Una visita por pestana: fuente = utm_source o dominio de origen. */
 export function collectSession() {
   try {
@@ -56,6 +69,7 @@ export function collectSession() {
       const host = new URL(document.referrer).hostname.replace(/^www\./, "");
       if (host !== window.location.hostname) source = host;
     }
+    sessionStorage.setItem("hl-src", source || "directo");
     collect("session", { s: source || "directo" });
   } catch {
     // Sin sessionStorage no se cuenta la visita.
@@ -227,6 +241,7 @@ export function readAttribution(): { campaign?: string; content?: string } {
  * solo cookies de Meta, IP y navegador.
  */
 export function trackContact(origin: string) {
+  collectBehavior("wa_click");
   const eventId = `ct-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   fbq("track", "Contact", { content_name: origin, content_category: "whatsapp" }, { eventID: eventId });
   gtag("event", "contact", { method: "whatsapp", origin });
