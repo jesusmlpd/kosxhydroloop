@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // AVIF primero: la foto del hero pesa menos en celular (LCP).
+  images: { formats: ["image/avif", "image/webp"] },
   // El panel se reordeno: las direcciones viejas siguen llevando al lugar correcto.
   async redirects() {
     return [
