@@ -89,7 +89,11 @@ export async function loadSources(days: string[]): Promise<Array<{ source: Sourc
  *
  * Claves: st:{dia}:b:{evento}:v:{m|d} y st:{dia}:b:{evento}:s:{fuente}.
  */
-export const BEHAVIOR = ["pdp_view", "scroll_25", "scroll_50", "scroll_75", "scroll_100", "buy_seen", "wa_click", "ml_click"] as const;
+/** Ficha de producto. */
+export const PDP_BEHAVIOR = ["pdp_view", "scroll_25", "scroll_50", "scroll_75", "scroll_100", "buy_seen", "wa_click", "ml_click"] as const;
+/** Portada: visitas al inicio y clics a los dos botones del hero. */
+export const HOME_BEHAVIOR = ["home_view", "hero_buy_click", "hero_wa_click"] as const;
+export const BEHAVIOR = [...PDP_BEHAVIOR, ...HOME_BEHAVIOR] as const;
 export type BehaviorEvent = (typeof BEHAVIOR)[number];
 export const BEHAVIOR_LABEL: Record<BehaviorEvent, string> = {
   pdp_view: "Abrieron la ficha de producto",
@@ -100,6 +104,9 @@ export const BEHAVIOR_LABEL: Record<BehaviorEvent, string> = {
   buy_seen: "Vieron el botón de comprar",
   wa_click: "Tocaron WhatsApp",
   ml_click: "Tocaron Mercado Libre",
+  home_view: "Abrieron el inicio",
+  hero_buy_click: "Tocaron Comprar en la portada",
+  hero_wa_click: "Tocaron WhatsApp en la portada",
 };
 export const DEVICES = ["m", "d"] as const;
 export type Device = (typeof DEVICES)[number];

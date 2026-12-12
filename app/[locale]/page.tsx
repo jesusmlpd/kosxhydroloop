@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -7,6 +7,7 @@ import { BuenFinStrip } from "@/components/buen-fin";
 import { NavidadHero } from "@/components/navidad";
 import { Counter } from "@/components/counter";
 import { FaqList } from "@/components/faq-list";
+import { HeroCtas, HomeTracker } from "@/components/hero-ctas";
 import { Marquee } from "@/components/marquee";
 import { ModelQuiz } from "@/components/model-quiz";
 import { ProductCard } from "@/components/product-card";
@@ -48,6 +49,22 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const bateria = products.find((product) => product.comingSoon);
   const manual = products.find((product) => product.slug === "hydroloop-manual");
   const proof = summarize(reviews);
+  // Hero: un solo <img> con dos recortes. El de celular lleva la prioridad.
+  const { srcSet: heroDesktop } = getImageProps({
+    src: "/media/photos/hero-lavabo.webp",
+    alt: "",
+    width: 1000,
+    height: 1069,
+    sizes: "(min-width: 1180px) 520px, 45vw",
+  }).props;
+  const heroMobile = getImageProps({
+    src: "/media/photos/hero-lavabo-m.webp",
+    alt: "",
+    width: 1200,
+    height: 720,
+    sizes: "100vw",
+    preload: true,
+  }).props;
 
   return (
     <>
@@ -71,56 +88,89 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <BlackFridayHero locale={locale} dict={dict} />
       <NavidadHero locale={locale} dict={dict} />
       {/* ---------------------------------------------------------------
-          Hero. La foto real del equipo cayendo al agua, a sangre completa:
-          producto a la izquierda, copy a la derecha sobre agua oscurecida.
-          En movil el copy va sobre gradiente y la foto cierra abajo.
+          Hero. Mismo mensaje que los anuncios ("Ya no esperes el agua
+          caliente") y la foto del equipo donde de verdad va: debajo del
+          lavabo. En celular la foto va primero y en la primera pantalla
+          caben titular, precio con MSI y los dos botones. Una sola imagen
+          con <picture> (recorte ancho en celular, vertical en escritorio)
+          para que el LCP sea liviano y sin animaciones encima en celular.
           --------------------------------------------------------------- */}
+      <HomeTracker />
       <section className="relative isolate overflow-hidden bg-deep-2 text-white">
-        {/* La foto va en un lienzo 12% mas ancho corrido a la izquierda: el
-            producto se recorre y queda mas aire de agua antes del texto. */}
-        <div aria-hidden="true" className="absolute inset-y-0 left-[-12%] hidden w-[112%] md:block">
-          <Image
-            src="/media/photos/hero-bg.webp"
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover object-left"
-          />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[radial-gradient(130%_100%_at_20%_0%,rgba(0,136,168,0.5)_0%,rgba(1,42,58,0.92)_55%,rgba(1,26,37,1)_100%)]"
+        />
+        <div aria-hidden="true" className="absolute inset-0 hidden md:block">
+          <div className="caustics mix-blend-screen opacity-40" />
+          <Bubbles />
         </div>
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 hidden bg-[linear-gradient(90deg,rgba(1,26,37,0.06)_0%,rgba(1,26,37,0.16)_38%,rgba(1,30,42,0.87)_58%,rgba(1,32,45,0.96)_100%)] md:block"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(130%_100%_at_20%_0%,rgba(0,136,168,0.5)_0%,rgba(1,42,58,0.92)_55%,rgba(1,26,37,1)_100%)] md:hidden"
-        />
-        <div aria-hidden="true" className="caustics mix-blend-screen opacity-40" />
-        <Bubbles />
 
-        <div className="shell relative grid min-h-[560px] items-center gap-10 py-16 md:min-h-[640px] md:grid-cols-[0.85fr_1.15fr] md:py-20">
-          <div aria-hidden="true" className="hidden md:block" />
-          <Reveal>
-            <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 font-display text-[12px] font-semibold uppercase tracking-[0.16em] text-aqua backdrop-blur-sm">
+        <div className="shell relative grid items-center gap-7 pb-12 md:min-h-[620px] md:grid-cols-[1.05fr_0.95fr] md:gap-12 md:py-16">
+          <figure className="relative -mx-5 overflow-hidden md:order-2 md:mx-0 md:rounded-3xl md:shadow-[0_30px_80px_-30px_rgba(0,0,0,0.6)]">
+            <picture>
+              <source media="(min-width: 768px)" srcSet={heroDesktop} sizes="(min-width: 1180px) 520px, 45vw" />
+              <img
+                {...heroMobile}
+                alt={dict.hero.imageAlt}
+                className="block aspect-[5/3] h-auto w-full object-cover md:aspect-[1000/1069]"
+              />
+            </picture>
+            <figcaption>
+              <span className="absolute left-[44%] top-[5%] rounded-full bg-[#04141b]/80 px-2.5 py-1 text-[11.5px] font-semibold text-white backdrop-blur-sm md:left-[40%] md:top-[30%] md:text-[12.5px]">
+                {dict.hero.labelButton} →
+              </span>
+              <span className="absolute left-[39%] top-[80%] rounded-full bg-aqua px-2.5 py-1 text-[11.5px] font-semibold text-[#04141b] md:left-[39%] md:top-[75%] md:text-[12.5px]">
+                ← {dict.hero.labelDevice}
+              </span>
+            </figcaption>
+          </figure>
+
+          <div className="md:order-1">
+            <p className="hidden items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 font-display text-[12px] font-semibold uppercase tracking-[0.16em] text-aqua md:inline-flex">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M12 2.5c5 5.2 7.8 9 7.8 12.4a7.8 7.8 0 1 1-15.6 0C4.2 11.5 7 7.7 12 2.5Z" />
               </svg>
               {dict.hero.eyebrow}
             </p>
-            <h1 className="mt-6 text-[clamp(36px,5.6vw,64px)] text-white">
+            <h1 className="text-[clamp(32px,5.2vw,60px)] leading-[1.05] text-white md:mt-6">
               {dict.hero.title}{" "}
-              <span className="bg-[linear-gradient(96deg,#8fe3dd,#43c6c0_45%,#9fd9ea)] bg-clip-text text-transparent">
+              <span className="block bg-[linear-gradient(96deg,#8fe3dd,#43c6c0_45%,#9fd9ea)] bg-clip-text text-[0.62em] text-transparent md:mt-2">
                 {dict.hero.titleAccent}
               </span>
             </h1>
-            <p className="mt-5 max-w-xl text-[clamp(16px,1.9vw,19px)] leading-relaxed text-white/85">
+
+            {manual ? (
+              <p className="mt-4 text-[15px] text-white/85">
+                <span className="font-display text-[22px] font-bold text-white">
+                  {dict.hero.ctaPrimary} {formatMoney(manual.priceCents, locale, manual.currency)}
+                </span>{" "}
+                <span className="block text-[13.5px] text-aqua sm:inline">{dict.hero.msi}</span>
+              </p>
+            ) : null}
+
+            <div className="mt-5">
+              <HeroCtas
+                buyHref={localePath(locale, "/products")}
+                buyLabel={dict.nav.products}
+                waLabel={dict.hero.ctaSecondary}
+                waText={dict.hero.waText}
+              />
+              <a
+                href="#como-funciona"
+                className="mt-3 inline-block text-[13.5px] font-semibold text-white/70 underline-offset-4 hover:text-white hover:underline"
+              >
+                {dict.hero.howLink} ↓
+              </a>
+            </div>
+
+            <p className="mt-6 max-w-xl text-[clamp(15px,1.7vw,18px)] leading-relaxed text-white/85">
               {dict.hero.body}
             </p>
 
-            <ul className="mt-6 space-y-2.5">
-              {dict.hero.chips.map((chip) => (
-                <li key={chip} className="flex items-center gap-2.5 text-[15px] text-white/90">
+            <ul className="mt-5 space-y-2.5">
+              {dict.hero.chips.slice(0, 3).map((chip) => (
+                <li key={chip} className="flex items-center gap-2.5 text-[14.5px] text-white/90">
                   <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-aqua/20 text-aqua">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                       <path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -130,22 +180,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 </li>
               ))}
             </ul>
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Link
-                href={localePath(locale, "/products")}
-                className="btn w-full bg-aqua text-[#04141b] shadow-[0_14px_44px_-10px_rgba(67,198,192,0.75)] hover:brightness-105 sm:w-auto"
-              >
-                {dict.hero.ctaPrimary}{" "}
-                {manual ? formatMoney(manual.priceCents, locale, manual.currency) : null}
-              </Link>
-              <a
-                href="#como-funciona"
-                className="btn w-full border border-white/30 text-white hover:bg-white/10 sm:w-auto"
-              >
-                {dict.hero.ctaSecondary}
-              </a>
-            </div>
 
             <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">
               <Stars rating={proof.average} size={15} />
@@ -172,20 +206,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               </span>
             </div>
             <p className="mt-4 text-[12.5px] text-white/55">{dict.hero.note}</p>
-          </Reveal>
-        </div>
-
-        {/* En movil la foto entra completa abajo, sin recortes raros */}
-        <div className="relative -mt-2 md:hidden">
-          <Image
-            src="/media/photos/splash.webp"
-            alt=""
-            width={870}
-            height={1072}
-            sizes="100vw"
-            className="h-64 w-full object-cover object-[center_38%]"
-          />
-          <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(1,32,45,0.85),transparent_45%)]" />
+          </div>
         </div>
 
         <WaveBand from="var(--bg)" to="transparent" height={90} className="relative" />
