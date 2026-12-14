@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { readAttribution, trackContact } from "@/lib/track";
+import { readAttribution, trackContact, waRef } from "@/lib/track";
 import { whatsappMessage } from "@/lib/whatsapp";
 import { whatsappUrl } from "@/lib/site";
 
@@ -36,6 +36,7 @@ export function WhatsappLink({
       search: window.location.search,
       campaign: readAttribution().campaign,
       text,
+      ref: waRef(),
     });
     element.href = whatsappUrl(message);
   }

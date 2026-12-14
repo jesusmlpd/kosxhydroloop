@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Dict } from "@/lib/dict";
 import { localePath, type Locale } from "@/lib/i18n";
+import { visitContext } from "@/lib/track";
 
 export function ContactForm({ locale, dict }: { locale: Locale; dict: Dict }) {
   const router = useRouter();
@@ -19,7 +20,7 @@ export function ContactForm({ locale, dict }: { locale: Locale; dict: Dict }) {
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ ...data, locale, context: visitContext() }),
       });
       const result = (await response.json()) as { ok?: boolean };
       if (!result.ok) throw new Error("rejected");

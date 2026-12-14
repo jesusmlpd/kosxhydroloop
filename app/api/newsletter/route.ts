@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ccField, resolveInbox } from "@/lib/formsubmit";
 import { site } from "@/lib/site";
+import { cleanContext, markEmailed, saveForm } from "@/lib/web-forms";
 
 /**
  * Suscripcion a PURA AGUA. Sin base de datos, cada alta llega como correo al
@@ -9,7 +10,7 @@ import { site } from "@/lib/site";
  * Brevo), este endpoint es el unico lugar a recablear.
  */
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => null)) as Record<string, string> | null;
+  const body = (await request.json().catch(() => null)) as (Record<string, string> & { context?: unknown }) | null;
   if (!body) return NextResponse.json({ ok: false, error: "bad_request" }, { status: 400 });
 
   // Honeypot: las personas no ven este campo.
@@ -20,9 +21,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "invalid_email" }, { status: 422 });
   }
 
+  // Se guarda en Formularios Web aunque el correo falle.
+  const savedId = await saveForm({
+    kind: "pura-agua",
+    name: body.name ?? "",
+    email,
+    phone: "",
+    type: "",
+    message: "",
+    locale: body.locale ?? "es",
+    context: cleanContext(body.context),
+  }).catch((error) => {
+    console.error("[pura-agua] no se guardo la suscripcion", error);
+    return null;
+  });
+
   const to = resolveInbox();
   if (!to) {
-    // Sin buzon configurado no se finge un alta: error honesto.
+    if (savedId) return NextResponse.json({ ok: true });
+    // Sin buzon ni base no se finge un alta: error honesto.
     return NextResponse.json({ ok: false, error: "inbox_not_configured" }, { status: 503 });
   }
 
@@ -44,9 +61,11 @@ export async function POST(request: Request) {
     const data = (await response.json().catch(() => null)) as { success?: string | boolean } | null;
     const ok =
       response.ok && (data?.success === true || String(data?.success).toLowerCase() === "true");
-    if (!ok) return NextResponse.json({ ok: false, error: "rejected" }, { status: 502 });
+    if (ok) await markEmailed(savedId).catch(() => undefined);
+    if (!ok && !savedId) return NextResponse.json({ ok: false, error: "rejected" }, { status: 502 });
     return NextResponse.json({ ok: true });
   } catch {
+    if (savedId) return NextResponse.json({ ok: true });
     return NextResponse.json({ ok: false, error: "network" }, { status: 502 });
   }
 }

@@ -67,6 +67,8 @@ export function whatsappMessage(input: {
   campaign?: string;
   /** Texto fijo (por ejemplo "quiero comprar el X"); la etiqueta se le agrega igual. */
   text?: string;
+  /** Codigo de la visita para buscarla en el panel (Formularios Web, WhatsApp). */
+  ref?: string;
 }) {
   const locale = input.pathname.startsWith("/en") ? "en" : "es";
   const { kind, tag } = pageKind(input.pathname);
@@ -83,5 +85,6 @@ export function whatsappMessage(input: {
           : `Hola, quiero información del ${product}`
         : t[kind]);
   const campaign = cleanCampaign(input.campaign);
-  return `${base} (web-${tag}${campaign ? ` · ${campaign}` : ""})`;
+  const visitRef = /^[2-9A-HJ-NP-Z]{5}$/.test(input.ref ?? "") ? ` · ref ${input.ref}` : "";
+  return `${base} (web-${tag}${campaign ? ` · ${campaign}` : ""}${visitRef})`;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { visitContext } from "@/lib/track";
 import type { Dict } from "@/lib/dict";
 import type { Locale } from "@/lib/i18n";
 
@@ -32,7 +33,7 @@ export function PuraAgua({
       const response = await fetch("/api/newsletter", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...data, locale }),
+        body: JSON.stringify({ ...data, locale, context: visitContext() }),
       });
       const result = (await response.json()) as { ok?: boolean };
       if (!result.ok) throw new Error("rejected");
