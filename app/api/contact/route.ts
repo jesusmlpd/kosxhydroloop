@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sendContact } from "@/lib/formsubmit";
 import { site } from "@/lib/site";
+import { sendFormNotice } from "@/lib/form-email";
 import { cleanContext, markEmailed, saveForm } from "@/lib/web-forms";
 
 export async function POST(request: Request) {
@@ -19,6 +20,8 @@ export async function POST(request: Request) {
 
   const origin = request.headers.get("origin") ?? site.url;
 
+  const context = cleanContext(parseContext(body.context));
+
   // Primero se guarda en Formularios Web: si el correo falla, el mensaje no se pierde.
   const savedId = await saveForm({
     kind: "contacto",
@@ -28,11 +31,30 @@ export async function POST(request: Request) {
     type: body.type ?? "",
     message,
     locale: body.locale ?? "es",
-    context: cleanContext(parseContext(body.context)),
+    context,
   }).catch((error) => {
     console.error("[contacto] no se guardo el formulario", error);
     return null;
   });
+
+  // Aviso por Resend (el canal que si llega). FormSubmit solo si Resend no esta.
+  const noticed = await sendFormNotice({
+    subject: `Hydroloop: nuevo contacto de ${name}`,
+    title: "Nuevo mensaje desde el sitio",
+    fields: [
+      ["Nombre", name],
+      ["Correo", email],
+      ["Teléfono", body.phone ?? ""],
+      ["Tipo", body.type ?? ""],
+      ["Mensaje", message],
+    ],
+    context,
+    replyTo: email,
+  }).catch(() => false);
+  if (noticed) {
+    await markEmailed(savedId).catch(() => undefined);
+    return NextResponse.json({ ok: true });
+  }
 
   try {
     const result = await sendContact(
