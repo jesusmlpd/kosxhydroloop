@@ -11,8 +11,9 @@ export const dynamic = "force-dynamic";
  * del script). Llega en partes de hasta 500 renglones.
  */
 function authorized(request: Request) {
-  const secret = process.env.CALCULADORA_SYNC_SECRET ?? "";
-  const given = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  // trim: al crear la variable desde la terminal se cuela el salto de linea final.
+  const secret = (process.env.CALCULADORA_SYNC_SECRET ?? "").trim();
+  const given = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
   if (secret.length < 16 || given.length !== secret.length) return false;
   return timingSafeEqual(Buffer.from(given), Buffer.from(secret));
 }
