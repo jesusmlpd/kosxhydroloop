@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ccField, resolveInbox } from "@/lib/formsubmit";
 import { site } from "@/lib/site";
+import { sendFormNotice } from "@/lib/form-email";
 import { cleanContext, markEmailed, saveForm } from "@/lib/web-forms";
 
 /**
@@ -21,6 +22,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "invalid_email" }, { status: 422 });
   }
 
+  const context = cleanContext(body.context);
+
   // Se guarda en Formularios Web aunque el correo falle.
   const savedId = await saveForm({
     kind: "pura-agua",
@@ -30,11 +33,27 @@ export async function POST(request: Request) {
     type: "",
     message: "",
     locale: body.locale ?? "es",
-    context: cleanContext(body.context),
+    context,
   }).catch((error) => {
     console.error("[pura-agua] no se guardo la suscripcion", error);
     return null;
   });
+
+  const noticed = await sendFormNotice({
+    subject: "PURA AGUA: nueva suscripción",
+    title: "Nueva suscripción a PURA AGUA",
+    fields: [
+      ["Correo", email],
+      ["Nombre", (body.name ?? "").trim()],
+      ["Idioma", body.locale === "en" ? "Inglés" : "Español"],
+    ],
+    context,
+    replyTo: email,
+  }).catch(() => false);
+  if (noticed) {
+    await markEmailed(savedId).catch(() => undefined);
+    return NextResponse.json({ ok: true });
+  }
 
   const to = resolveInbox();
   if (!to) {

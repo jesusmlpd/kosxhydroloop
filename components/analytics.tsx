@@ -4,6 +4,7 @@ import Script from "next/script";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { captureAttribution, collectSession } from "@/lib/track";
+import { ClickTracker } from "@/components/click-tracker";
 
 const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 const GA4_ID = process.env.NEXT_PUBLIC_GA4_ID;
@@ -37,10 +38,11 @@ export function Analytics() {
     window.gtag?.("event", "page_view", { page_path: pathname });
   }, [pathname]);
 
-  if (!PIXEL_ID && !GA4_ID && !CLARITY_ID) return null;
+  if (!PIXEL_ID && !GA4_ID && !CLARITY_ID) return <ClickTracker />;
 
   return (
     <>
+      <ClickTracker />
       {PIXEL_ID ? (
         <>
           <Script id="meta-pixel" strategy="afterInteractive">

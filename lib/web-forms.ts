@@ -135,3 +135,52 @@ export async function listWaVisits(limit = 500): Promise<WaVisit[]> {
   const rows = await kv.mget(codes.map(waKey));
   return rows.flatMap((raw) => (raw ? [JSON.parse(raw) as WaVisit] : []));
 }
+
+/**
+ * Clics de contacto fuera de WhatsApp: llamadas (tel:), correos (mailto:),
+ * Mercado Libre y sitios de distribuidores. Sirven para preguntar a cada punto
+ * de venta por las ventas que no pasan por la tienda.
+ */
+const CLICK_INDEX = "click:index";
+const clickKey = (id: string) => `click:${id}`;
+
+export const CLICK_KINDS = ["llamada", "correo", "mercado-libre", "distribuidor", "externo"] as const;
+export type ClickKind = (typeof CLICK_KINDS)[number];
+
+export type ContactClick = {
+  id: string;
+  at: number;
+  kind: ClickKind;
+  /** A quien: nombre del distribuidor o texto del enlace. */
+  label: string;
+  /** Numero, correo o dominio (sin rutas ni parametros). */
+  target: string;
+  /** Codigo de la visita, el mismo de WhatsApp: une todos los clics de una persona. */
+  ref: string;
+  context: VisitContext;
+};
+
+export async function recordClick(input: { kind: string; label: string; target: string; ref: string; context: VisitContext }) {
+  if (!kvAvailable()) return;
+  const kind = (CLICK_KINDS as readonly string[]).includes(input.kind) ? (input.kind as ClickKind) : "externo";
+  const at = Date.now();
+  const id = `${at.toString(36)}-${randomUUID().slice(0, 8)}`;
+  const click: ContactClick = {
+    id,
+    at,
+    kind,
+    label: clip(input.label, 80),
+    target: clip(input.target, 120),
+    ref: WA_CODE.test(input.ref) ? input.ref : "",
+    context: input.context,
+  };
+  await kv.set(clickKey(id), JSON.stringify(click));
+  await kv.zadd(CLICK_INDEX, at, id);
+}
+
+export async function listClicks(limit = 1000): Promise<ContactClick[]> {
+  if (!kvAvailable()) return [];
+  const ids = await kv.zrevrange(CLICK_INDEX, limit);
+  const rows = await kv.mget(ids.map(clickKey));
+  return rows.flatMap((raw) => (raw ? [JSON.parse(raw) as ContactClick] : []));
+}

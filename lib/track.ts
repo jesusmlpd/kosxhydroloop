@@ -299,3 +299,27 @@ export function trackContact(origin: string) {
     // El Pixel del navegador ya salio; el respaldo del servidor es opcional.
   }
 }
+
+/**
+ * Clic hacia un contacto fuera de WhatsApp (llamada, correo, Mercado Libre,
+ * distribuidor). Va a GA4 como evento y a nuestro registro (Formularios Web).
+ */
+export function trackOutboundClick(input: { kind: string; label: string; target: string }) {
+  const label = input.label.slice(0, 80);
+  gtag("event", input.kind === "llamada" ? "click_to_call" : input.kind === "correo" ? "click_email" : "click_outbound", {
+    method: input.kind,
+    contact_label: label,
+    contact_target: input.target.slice(0, 120),
+  });
+  if (input.kind === "llamada" || input.kind === "distribuidor") {
+    gtag("event", "generate_lead", { method: input.kind, contact_label: label });
+  }
+  try {
+    const body = JSON.stringify({ ...input, label, ref: waRef(), context: visitContext() });
+    if (!navigator.sendBeacon?.("/api/track/click", new Blob([body], { type: "application/json" }))) {
+      void fetch("/api/track/click", { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true });
+    }
+  } catch {
+    // La medicion nunca debe romper la tienda.
+  }
+}

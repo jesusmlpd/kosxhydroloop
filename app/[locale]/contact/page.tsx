@@ -110,6 +110,8 @@ export default async function ContactPage({
                         <div className="mt-4 flex flex-wrap items-center gap-2">
                           <a
                             href={`tel:+${distributor.phone.length > 10 ? distributor.phone : `52${distributor.phone}`}`}
+                            data-track="llamada"
+                            data-label={distributor.name}
                             className="inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-2 text-[13px] font-semibold text-ink transition-colors hover:border-teal hover:text-teal"
                           >
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -125,6 +127,8 @@ export default async function ContactPage({
                           {distributor.url ? (
                             <a
                               href={distributor.url}
+                              data-track="distribuidor"
+                              data-label={distributor.name}
                               target="_blank"
                               rel="noreferrer"
                               className="inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-2 text-[13px] font-semibold text-ink transition-colors hover:border-teal hover:text-teal"

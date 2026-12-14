@@ -5,7 +5,7 @@ import { AdminLogin, AdminShell, NoAccess } from "@/components/admin-shell";
 import { adminAccess } from "@/lib/admin-access";
 import { PANEL_TZ } from "@/lib/date-range";
 import { kvAvailable } from "@/lib/kv";
-import { listForms, listWaVisits, type VisitContext, type WaVisit } from "@/lib/web-forms";
+import { listClicks, listForms, listWaVisits, type ContactClick, type VisitContext, type WaVisit } from "@/lib/web-forms";
 
 export const metadata: Metadata = {
   title: "Formularios Web | Hydroloop®",
@@ -31,6 +31,7 @@ const TABS = [
   { id: "mensajes", label: "Contacto" },
   { id: "pura-agua", label: "PURA AGUA" },
   { id: "whatsapp", label: "WhatsApp" },
+  { id: "clics", label: "Llamadas y clics" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -68,7 +69,11 @@ export default async function AdminFormsPage({
 
   const view: Tab = TABS.some((t) => t.id === tab) ? (tab as Tab) : "mensajes";
   const query = (q ?? "").trim().toLowerCase().slice(0, 80);
-  const [forms, visits] = await Promise.all([listForms(500).catch(() => []), listWaVisits(1000).catch(() => [])]);
+  const [forms, visits, clicks] = await Promise.all([
+    listForms(500).catch(() => []),
+    listWaVisits(1000).catch(() => []),
+    listClicks(2000).catch(() => []),
+  ]);
 
   const contact = forms.filter((f) => f.kind === "contacto");
   const subs = forms.filter((f) => f.kind === "pura-agua");
@@ -79,22 +84,28 @@ export default async function AdminFormsPage({
     .filter((v) => !query || `${v.code} ${v.context.source} ${v.context.campaign} ${v.context.content}`.toLowerCase().includes(query))
     .slice(0, 200);
 
+  const shownClicks = clicks
+    .filter((c) => !query || `${c.label} ${c.target} ${c.ref} ${c.context.source} ${c.context.campaign}`.toLowerCase().includes(query))
+    .slice(0, 300);
+
   const weekAgo = sevenDaysAgo();
   const stats = [
     { label: "Mensajes de contacto", value: contact.length },
     { label: "Suscripciones PURA AGUA", value: subs.length },
     { label: "Visitas que tocaron WhatsApp", value: visits.length },
-    { label: "…en los últimos 7 días", value: visits.filter((v) => v.last >= weekAgo).length },
+    { label: "Llamadas y clics a distribuidores", value: clicks.filter((c) => c.kind === "llamada" || c.kind === "distribuidor").length },
+    { label: "Contactos en los últimos 7 días", value: visits.filter((v) => v.last >= weekAgo).length + clicks.filter((c) => c.at >= weekAgo).length },
   ];
 
   return (
     <AdminShell active="/admin/formularios" title="Formularios Web">
       <p className="mt-3 max-w-2xl text-[14.5px] text-ink-2">
         Todo lo que llega desde el sitio: el formulario de contacto, las suscripciones a PURA AGUA y cada visita que tocó
-        WhatsApp. Los formularios también llegan por correo; aquí quedan guardados aunque el correo falle.
+        WhatsApp, llamó o abrió el sitio de un distribuidor. Los formularios también llegan por correo; aquí quedan
+        guardados aunque el correo falle.
       </p>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {stats.map((stat) => (
           <div key={stat.label} className="card p-5">
             <p className="text-[12.5px] font-semibold text-ink-2">{stat.label}</p>
@@ -118,7 +129,13 @@ export default async function AdminFormsPage({
           <input
             name="q"
             defaultValue={q ?? ""}
-            placeholder={view === "whatsapp" ? "Buscar código (ej. H7K2Q) o campaña" : "Buscar nombre, correo o texto"}
+            placeholder={
+              view === "whatsapp"
+                ? "Buscar código (ej. H7K2Q) o campaña"
+                : view === "clics"
+                  ? "Buscar distribuidor, número o código"
+                  : "Buscar nombre, correo o texto"
+            }
             className="field w-72 py-2"
           />
           <button className="btn btn-ghost btn-sm">Buscar</button>
@@ -129,6 +146,8 @@ export default async function AdminFormsPage({
         <p className="card mt-4 p-6 text-[14px] text-ink-2">Conecta la base de datos para guardar formularios y clics.</p>
       ) : view === "whatsapp" ? (
         <WhatsappView visits={visits} shown={shownVisits} searching={Boolean(query)} />
+      ) : view === "clics" ? (
+        <ClicksView clicks={clicks} shown={shownClicks} searching={Boolean(query)} />
       ) : (
         <div className="card mt-4 overflow-x-auto">
           {(view === "mensajes" ? shownContact : shownSubs).length === 0 ? (
@@ -276,6 +295,96 @@ function WhatsappView({ visits, shown, searching }: { visits: WaVisit[]; shown: 
                   </tr>
                 );
               })}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </>
+  );
+}
+
+const KIND: Record<string, string> = {
+  llamada: "Llamada",
+  correo: "Correo",
+  "mercado-libre": "Mercado Libre",
+  distribuidor: "Sitio de distribuidor",
+  externo: "Otro enlace",
+};
+
+function ClicksView({ clicks, shown, searching }: { clicks: ContactClick[]; shown: ContactClick[]; searching: boolean }) {
+  const byKind = countBy(clicks, (c) => KIND[c.kind] ?? c.kind);
+  const byLabel = countBy(
+    clicks.filter((c) => c.kind === "llamada" || c.kind === "distribuidor"),
+    (c) => c.label || c.target,
+  ).slice(0, 10);
+  const bySource = countBy(clicks, (c) => c.context.source);
+
+  return (
+    <>
+      <p className="mt-4 max-w-3xl text-[13px] text-ink-3">
+        Cada clic que sale del sitio hacia un contacto: llamadas, correos, Mercado Libre y sitios de distribuidores. Úsalo
+        para preguntarle a cada distribuidor por las ventas que llegaron desde la web. También se mandan a Google Analytics
+        (eventos click_to_call, click_email, click_outbound y generate_lead). El código une los clics de una misma visita con
+        su WhatsApp.
+      </p>
+
+      {!searching && clicks.length > 0 ? (
+        <div className="mt-4 grid gap-4 lg:grid-cols-3">
+          {[
+            { title: "Por tipo", rows: byKind },
+            { title: "Distribuidores más contactados", rows: byLabel },
+            { title: "Por fuente", rows: bySource },
+          ].map((block) => (
+            <div key={block.title} className="card p-5">
+              <p className="text-[12.5px] font-semibold uppercase tracking-[0.06em] text-ink-3">{block.title}</p>
+              {block.rows.length === 0 ? (
+                <p className="mt-2 text-[13.5px] text-ink-3">Sin datos todavía.</p>
+              ) : (
+                <ul className="mt-2 space-y-1.5 text-[14px]">
+                  {block.rows.map(([label, n]) => (
+                    <li key={label} className="flex justify-between gap-3">
+                      <span className="truncate">{label}</span>
+                      <span className="font-semibold tabular-nums">{n}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="card mt-4 overflow-x-auto">
+        {shown.length === 0 ? (
+          <p className="p-6 text-[14px] text-ink-2">{searching ? "Nada coincide con la búsqueda." : "Todavía no hay clics registrados."}</p>
+        ) : (
+          <table className="w-full text-left text-[14px]">
+            <thead className="border-b border-line text-[12px] uppercase tracking-[0.06em] text-ink-3">
+              <tr>
+                <th className="px-4 py-3">Fecha</th>
+                <th className="px-4 py-3">Tipo</th>
+                <th className="px-4 py-3">A quién</th>
+                <th className="px-4 py-3">De dónde llegó</th>
+                <th className="px-4 py-3">Página</th>
+                <th className="px-4 py-3">Código</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line align-top">
+              {shown.map((click) => (
+                <tr key={click.id}>
+                  <td className="whitespace-nowrap px-4 py-3">{when(click.at)}</td>
+                  <td className="px-4 py-3">{KIND[click.kind] ?? click.kind}</td>
+                  <td className="px-4 py-3">
+                    <p className="font-semibold">{click.label || click.target}</p>
+                    {click.label && click.target ? <p className="text-[12.5px] text-ink-3">{click.target}</p> : null}
+                  </td>
+                  <td className="px-4 py-3">
+                    <Origin context={click.context} />
+                  </td>
+                  <td className="px-4 py-3 text-ink-2">{click.context.page || "—"}</td>
+                  <td className="px-4 py-3 font-mono">{click.ref || "—"}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         )}
