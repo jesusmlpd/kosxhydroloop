@@ -235,6 +235,42 @@ export function readAttribution(): { campaign?: string; content?: string } {
   }
 }
 
+/** De donde viene la visita, para guardar junto a formularios y clics de WhatsApp. */
+export function visitContext() {
+  try {
+    const attribution = readAttribution();
+    return {
+      source: sessionStorage.getItem("hl-src") ?? "directo",
+      campaign: attribution.campaign ?? "",
+      content: attribution.content ?? "",
+      device: window.matchMedia("(max-width: 767px)").matches ? "m" : "d",
+      page: window.location.pathname,
+    };
+  } catch {
+    return { source: "directo", campaign: "", content: "", device: "", page: "" };
+  }
+}
+
+/**
+ * Codigo corto de la visita para el mensaje de WhatsApp ("ref H7K2Q"). Es el
+ * mismo durante toda la sesion; sin letras que se confunden (0/O, 1/I/L).
+ */
+const WA_REF_KEY = "hl-wa-ref";
+const WA_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+
+export function waRef() {
+  try {
+    const saved = sessionStorage.getItem(WA_REF_KEY);
+    if (saved && /^[2-9A-HJ-NP-Z]{5}$/.test(saved)) return saved;
+    const bytes = crypto.getRandomValues(new Uint8Array(5));
+    const code = Array.from(bytes, (byte) => WA_ALPHABET[byte % WA_ALPHABET.length]).join("");
+    sessionStorage.setItem(WA_REF_KEY, code);
+    return code;
+  } catch {
+    return "";
+  }
+}
+
 /**
  * Clic a WhatsApp = evento Contact. Va por el Pixel y por el servidor con el
  * mismo event_id (Meta deduplica); el servidor no recibe correo ni telefono,
@@ -250,7 +286,14 @@ export function trackContact(origin: string) {
       method: "POST",
       keepalive: true,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ eventId, origin, url: window.location.href, ...metaBrowserIds() }),
+      body: JSON.stringify({
+        eventId,
+        origin,
+        url: window.location.href,
+        ref: waRef(),
+        context: visitContext(),
+        ...metaBrowserIds(),
+      }),
     }).catch(() => undefined);
   } catch {
     // El Pixel del navegador ya salio; el respaldo del servidor es opcional.
