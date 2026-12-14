@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CalculatorView } from "@/components/admin-calculator";
 import { FormDelete } from "@/components/admin-form-delete";
+import { loadOrders } from "@/lib/admin-data";
 import { AdminLogin, AdminShell, NoAccess } from "@/components/admin-shell";
 import { adminAccess } from "@/lib/admin-access";
 import { PANEL_TZ } from "@/lib/date-range";
@@ -32,6 +34,7 @@ const TABS = [
   { id: "pura-agua", label: "PURA AGUA" },
   { id: "whatsapp", label: "WhatsApp" },
   { id: "clics", label: "Llamadas y clics" },
+  { id: "calculadora", label: "Calculadora de ahorro" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -60,9 +63,10 @@ function countBy<T>(rows: T[], key: (row: T) => string) {
 export default async function AdminFormsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; tab?: string; q?: string }>;
+  searchParams: Promise<{ error?: string; tab?: string; q?: string; desde?: string; hasta?: string; seg?: string }>;
 }) {
-  const { error, tab, q } = await searchParams;
+  const params = await searchParams;
+  const { error, tab, q } = params;
   const access = await adminAccess("clientes");
   if (access === "login") return <AdminLogin error={Boolean(error)} next="/admin/formularios" />;
   if (access === "denied") return <NoAccess />;
@@ -146,6 +150,8 @@ export default async function AdminFormsPage({
         <p className="card mt-4 p-6 text-[14px] text-ink-2">Conecta la base de datos para guardar formularios y clics.</p>
       ) : view === "whatsapp" ? (
         <WhatsappView visits={visits} shown={shownVisits} searching={Boolean(query)} />
+      ) : view === "calculadora" ? (
+        <CalculatorView orders={(await loadOrders().catch(() => null)) ?? []} search={params} />
       ) : view === "clics" ? (
         <ClicksView clicks={clicks} shown={shownClicks} searching={Boolean(query)} />
       ) : (
