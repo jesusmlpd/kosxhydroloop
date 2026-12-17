@@ -7,6 +7,7 @@ import { type Locale } from "@/lib/i18n";
 import { kv, kvAvailable } from "@/lib/kv";
 import { markLeadOptedOut, markLeadPurchased, upsertLead } from "@/lib/leads";
 import { shell } from "@/lib/order-email";
+import { loadStoreSettings } from "@/lib/store-settings-server";
 import { findProductById, products, site } from "@/lib/site";
 
 /**
@@ -406,6 +407,8 @@ export type RunResult = { checked: number; sent: number; skipped: number; reason
 export async function runRecovery(deps: { now?: number; send?: typeof sendEmail } = {}): Promise<RunResult> {
   const now = deps.now ?? Date.now();
   const send = deps.send ?? sendEmail;
+  // Nombres, precios e inventario del panel, para que el correo diga lo mismo que la tienda.
+  await loadStoreSettings();
   const settings = await loadSettings();
   if (!settings.enabled) return { checked: 0, sent: 0, skipped: 0, reason: "apagada" };
   if (!kvAvailable()) return { checked: 0, sent: 0, skipped: 0, reason: "sin_base_de_datos" };

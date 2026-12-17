@@ -21,7 +21,10 @@ export function ModelQuiz({ locale, dict }: { locale: Locale; dict: Dict }) {
 
   const wantsWifi = done && (answers[0] === 1 || answers[1] === 1);
   const needsKit = done && answers[2] === 1;
-  const product = findProduct(wantsWifi ? "hydroloop-wifi" : "hydroloop-manual");
+  const wanted = findProduct(wantsWifi ? "hydroloop-wifi" : "hydroloop-manual");
+  const other = findProduct(wantsWifi ? "hydroloop-manual" : "hydroloop-wifi");
+  // Si el modelo recomendado no esta a la venta, se sugiere el otro.
+  const product = wanted?.buyable ? wanted : other;
   const kit = findProduct("kit-caja-de-instalacion");
   const copy = product
     ? dict.products.items[product.slug as keyof Dict["products"]["items"]]

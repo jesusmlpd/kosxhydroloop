@@ -3,10 +3,12 @@ import { locales } from "@/lib/i18n";
 import { posts } from "@/lib/blog";
 import { legalPages } from "@/lib/legal";
 import { products, site } from "@/lib/site";
+import { loadStoreSettings } from "@/lib/store-settings-server";
 
 const routes = ["", "/products", "/blog", "/about", "/contact"];
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  await loadStoreSettings();
   const lastModified = new Date("2026-08-26");
 
   const pages = locales.flatMap((locale) =>
@@ -24,7 +26,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   );
 
   const productPages = locales.flatMap((locale) =>
-    products.map((product) => ({
+    products.filter((product) => !product.hidden).map((product) => ({
       url: `${site.url}/${locale}/products/${product.slug}`,
       lastModified,
       changeFrequency: "monthly" as const,

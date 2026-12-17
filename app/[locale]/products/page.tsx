@@ -44,7 +44,7 @@ export default async function ProductsPage({
           <PaymentBadges />
         </div>
         <div className="mt-10 grid gap-5 md:grid-cols-3">
-          {products.map((product, index) => (
+          {products.filter((product) => !product.hidden).map((product, index) => (
             <Reveal key={product.id} delay={index * 70}>
               <ProductCard product={product} locale={locale} dict={dict} />
             </Reveal>

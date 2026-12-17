@@ -46,7 +46,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const settings = await loadStoreSettings();
   if (!isLocale(locale)) notFound();
   const dict = getDict(locale);
-  const bateria = products.find((product) => product.comingSoon);
+  const proximos = products.filter((product) => product.comingSoon);
   const manual = products.find((product) => product.slug === "hydroloop-manual");
   const proof = summarize(reviews);
   // Hero: un solo <img> con dos recortes. El de celular lleva la prioridad.
@@ -335,7 +335,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </Reveal>
 
           <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {buyableProducts
+            {buyableProducts()
               .filter((product) => !product.accessory)
               .map((product, index) => (
                 <Reveal key={product.id} delay={index * 80}>
@@ -343,13 +343,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 </Reveal>
               ))}
 
-            {bateria ? (
-              <Reveal delay={160}>
+            {proximos.map((soon) => {
+              const soonCopy = dict.products.items[soon.slug as keyof typeof dict.products.items];
+              return (
+              <Reveal key={soon.id} delay={160}>
                 <article className="card flex h-full flex-col overflow-hidden opacity-90">
                   <div className="relative aspect-[4/3] w-full bg-white">
                     <Image
-                      src={bateria.image}
-                      alt={dict.products.items["hydroloop-bateria"].name}
+                      src={soon.image}
+                      alt={soonCopy.name}
                       fill
                       sizes="(max-width: 768px) 100vw, 33vw"
                       className="object-contain p-6"
@@ -360,13 +362,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                       {dict.models.soonBadge}
                     </span>
                     <h3 className="mt-2 text-[20px]">
-                      {dict.products.items["hydroloop-bateria"].name}
+                      {soonCopy.name}
                     </h3>
                     <p className="mt-1 flex-1 text-[15px] text-ink-2">
-                      {dict.products.items["hydroloop-bateria"].tagline}
+                      {soonCopy.tagline}
                     </p>
                     <Link
-                      href={localePath(locale, "/products/hydroloop-bateria")}
+                      href={localePath(locale, `/products/${soon.slug}`)}
                       className="btn btn-ghost mt-4"
                     >
                       {dict.products.cta}
@@ -374,7 +376,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   </div>
                 </article>
               </Reveal>
-            ) : null}
+              );
+            })}
           </div>
         </div>
       </section>

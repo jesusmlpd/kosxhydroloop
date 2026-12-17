@@ -20,7 +20,7 @@ export function VariantSwitcher({
 }) {
   const variants = ["hydroloop-manual", "hydroloop-wifi"]
     .map((slug) => ({ slug, product: findProduct(slug) }))
-    .filter((entry) => entry.product);
+    .filter((entry) => entry.product?.buyable);
 
   if (!variants.some((entry) => entry.slug === current)) return null;
 

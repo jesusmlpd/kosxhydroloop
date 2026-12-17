@@ -26,7 +26,10 @@ export function RecentlyViewed({
     const id = requestAnimationFrame(() => {
       try {
         const stored: string[] = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-        setSlugs(stored.filter((slug) => slug !== current && findProduct(slug)));
+        setSlugs(stored.filter((slug) => {
+          const product = findProduct(slug);
+          return slug !== current && product && !product.hidden;
+        }));
         const next = [current, ...stored.filter((slug) => slug !== current)].slice(0, 6);
         localStorage.setItem(KEY, JSON.stringify(next));
       } catch {

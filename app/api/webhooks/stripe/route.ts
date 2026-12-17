@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { ccField, resolveInbox } from "@/lib/formsubmit";
 import { emailConfigured } from "@/lib/email";
 import { markPaid } from "@/lib/recovery";
+import { loadStoreSettings } from "@/lib/store-settings-server";
 import { orderFromStripeSession, sendOrderEmails, sendRefundEmails } from "@/lib/order-email";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { sendMetaEvent } from "@/lib/meta-capi";
@@ -55,6 +56,7 @@ export async function POST(request: Request) {
         });
         // Correos del pedido (equipo + recibo del cliente) por Resend; el aviso de
         // una linea por FormSubmit queda solo de respaldo si Resend no esta listo.
+        await loadStoreSettings(); // nombres de producto editados en el panel
         const order = orderFromStripeSession(session);
         if (order && emailConfigured()) {
           await sendOrderEmails(order, { customerReceipt: true });

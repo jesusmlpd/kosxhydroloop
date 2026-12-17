@@ -153,6 +153,8 @@ export type Product = {
   /** Vendidos en los ultimos 30 dias. SIMULADO hasta conectar datos reales. */
   soldMonthly: number;
   comingSoon: boolean;
+  /** Borrador en el panel: no aparece en ningun lado de la tienda. */
+  hidden?: boolean;
   /** Accesorio: no es un equipo, se vende como complemento. */
   accessory: boolean;
   image: string;
@@ -270,8 +272,11 @@ export const products: Product[] = [
   },
 ];
 
-/** Solo lo que se puede comprar hoy, en el orden en que se muestra. */
-export const buyableProducts = products.filter((product) => product.buyable);
+/**
+ * Solo lo que se puede comprar hoy, en el orden en que se muestra. Es funcion y
+ * no lista fija porque el panel cambia el estado de cada producto.
+ */
+export const buyableProducts = () => products.filter((product) => product.buyable);
 
 export function findProduct(slug: string) {
   return products.find((product) => product.slug === slug);

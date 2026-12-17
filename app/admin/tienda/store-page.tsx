@@ -1,11 +1,10 @@
 import { AdminLogin, AdminShell, NoAccess } from "@/components/admin-shell";
 import { StoreEditor, type StoreSection } from "@/components/admin-store";
 import { adminAccess } from "@/lib/admin-access";
-import { getDict } from "@/lib/dict";
 import { kvAvailable, kvConfigured } from "@/lib/kv";
-import { CODE_DEFAULTS, HERO_FIELDS, type HeroCopy } from "@/lib/store-settings";
+import { HERO_FIELDS, type HeroCopy } from "@/lib/store-settings";
 import { HERO_BASE, readStoreSettings } from "@/lib/store-settings-server";
-import { products } from "@/lib/site";
+import { findProductById } from "@/lib/site";
 
 /** Pagina de edicion de una parte de la tienda: comparte datos y marco, cambia lo que se edita. */
 export async function renderStorePage({
@@ -29,14 +28,8 @@ export async function renderStorePage({
   if (access === "denied") return <NoAccess />;
 
   const settings = await readStoreSettings();
-  const names = getDict("es").products.items as Record<string, { name: string }>;
-  const items = products
-    .filter((product) => product.buyable)
-    .map((product) => ({
-      id: product.id,
-      name: names[product.slug]?.name ?? product.slug,
-      base: CODE_DEFAULTS.products[product.id],
-    }));
+  // El hero muestra el precio del Manual ("Comprar desde"), como el sitio.
+  const heroPriceCents = settings.products["hl-manual"]?.priceCents ?? findProductById("hl-manual")?.priceCents ?? 0;
 
   // De fabrica, no lo que ya aplico el panel al diccionario de este proceso.
   const heroDefaults = Object.fromEntries(
@@ -58,7 +51,7 @@ export async function renderStorePage({
           </p>
         </div>
       ) : null}
-      <StoreEditor section={section} initial={settings} items={items} heroDefaults={heroDefaults} canSave={kvAvailable()} usingMemory={!kvConfigured()} />
+      <StoreEditor section={section} initial={settings} heroPriceCents={heroPriceCents} heroDefaults={heroDefaults} canSave={kvAvailable()} usingMemory={!kvConfigured()} />
     </AdminShell>
   );
 }
