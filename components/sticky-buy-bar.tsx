@@ -76,7 +76,7 @@ export function StickyBuyBar({
             <span className="text-[11px] font-medium text-ink-3">{dict.products.ivaIncluded}</span>
           </p>
           <p className="text-[11.5px] font-semibold leading-tight text-[#0f7a5f] dark:text-[#5fd6b0]">
-            {navidad.live && !product.accessory ? dict.navidad.barShort.replace("{percent}", String(navidad.percentOff)) : dict.navidad.msiShort}
+            {navidad.live && !product.accessory ? (navidad.all ? dict.navidad.allBarShort : dict.navidad.barShort).replace("{percent}", String(navidad.percentOff)) : dict.navidad.msiShort}
           </p>
         </div>
         <button

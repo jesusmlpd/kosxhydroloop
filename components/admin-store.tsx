@@ -64,6 +64,7 @@ export function StoreEditor({
 
   const [secondUnit, setSecondUnit] = useState({
     enabled: initial.secondUnit.enabled,
+    appliesTo: initial.secondUnit.appliesTo,
     percentOff: String(initial.secondUnit.percentOff),
     startsAt: dayOf(initial.secondUnit.startsAt),
     endsAt: dayOf(initial.secondUnit.endsAt),
@@ -102,6 +103,7 @@ export function StoreEditor({
             buenFin: { enabled: buenFinOn },
             secondUnit: {
               enabled: secondUnit.enabled,
+              appliesTo: secondUnit.appliesTo,
               percentOff: Number(secondUnit.percentOff),
               startsAt: secondUnit.startsAt ? `${secondUnit.startsAt}T00:00:00-06:00` : "",
               endsAt: endOfDay(secondUnit.endsAt) ?? "",
@@ -218,11 +220,11 @@ export function StoreEditor({
 
       {section === "envio-promos" ? (
       <section className="card p-6">
-        <h2 className="text-[18px]">Navidad: descuento en la 2ª unidad</h2>
+        <h2 className="text-[18px]">Navidad: descuento + kit de regalo</h2>
         <p className="mt-1 text-[14px] text-ink-2">
-          Con 2 o más equipos en el carrito, el descuento va solo en la segunda unidad (en cada par, la más barata) y
-          se avisa un kit de instalación de regalo por equipo para empacarlo. No se suma a un cupón: se aplica el que
-          más le convenga al cliente. Solo vale entre las dos fechas (de las 00:00 del inicio a las 23:59 del final).
+          El descuento va en todos los equipos desde 1, o solo en la segunda unidad con 2 o más (en cada par, la más
+          barata). Se avisa un kit de instalación de regalo por equipo para empacarlo. No se suma a un cupón: se aplica
+          el que más le convenga al cliente. Solo vale entre las dos fechas (de las 00:00 del inicio a las 23:59 del final).
         </p>
         <div className="mt-4">
           <Toggle
@@ -232,7 +234,18 @@ export function StoreEditor({
           />
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          <Num label="Descuento en la 2ª unidad (%)" value={secondUnit.percentOff} onChange={(percentOff) => setSecondUnit((cur) => ({ ...cur, percentOff }))} />
+          <label className="block sm:col-span-3">
+            <span className="text-[13px] font-medium text-ink-2">A qué aplica</span>
+            <select
+              value={secondUnit.appliesTo}
+              onChange={(event) => setSecondUnit((cur) => ({ ...cur, appliesTo: event.target.value as "all" | "second" }))}
+              className="field mt-1.5"
+            >
+              <option value="all">A todos los equipos, desde 1</option>
+              <option value="second">Solo a la 2ª unidad, con 2 o más</option>
+            </select>
+          </label>
+          <Num label="Descuento (%)" value={secondUnit.percentOff} onChange={(percentOff) => setSecondUnit((cur) => ({ ...cur, percentOff }))} />
           {(["startsAt", "endsAt"] as const).map((key) => (
             <label key={key} className="block">
               <span className="text-[13px] font-medium text-ink-2">{key === "startsAt" ? "Empieza el" : "Termina el"}</span>

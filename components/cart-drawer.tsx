@@ -233,7 +233,7 @@ export function CartDrawer({ locale, dict }: { locale: Locale; dict: Dict }) {
               <div className="mt-5">
                 {totals.couponCode === "NAVIDAD" ? (
                   <p className="rounded-xl bg-mist px-4 py-3 text-[13px] text-ink-2">
-                    {fill(dict.cart.secondUnitApplied, { percent: commerce.secondUnit.percentOff })}
+                    {fill(commerce.secondUnit.appliesTo === "all" ? dict.cart.allApplied : dict.cart.secondUnitApplied, { percent: commerce.secondUnit.percentOff })}
                   </p>
                 ) : totals.couponCode ? (
                   <div className="flex items-center justify-between gap-3 rounded-xl bg-mist px-4 py-3">

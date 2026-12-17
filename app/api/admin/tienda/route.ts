@@ -25,7 +25,7 @@ export async function PUT(request: Request) {
   const settings = sanitizeSettings({ ...(await readStoreSettings()), ...parts });
   try {
     await saveStoreSettings(settings);
-    const labels: Record<string, string> = { shipping: "envío", promo: "promoción", coupons: "cupones", hero: "textos del inicio", checkout: "pago corto", buenFin: "promo Buen Fin", blackFriday: "promo Black Friday", secondUnit: "promo Navidad (2ª unidad)" };
+    const labels: Record<string, string> = { shipping: "envío", promo: "promoción", coupons: "cupones", hero: "textos del inicio", checkout: "pago corto", buenFin: "promo Buen Fin", blackFriday: "promo Black Friday", secondUnit: "promo Navidad" };
     await logAudit(access.session.email, "Cambió ajustes de la tienda", Object.keys(parts).map((key) => labels[key]).join(", "));
   } catch (error) {
     console.error("[tienda] no se pudo guardar", error);
