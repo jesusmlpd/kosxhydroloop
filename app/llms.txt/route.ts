@@ -13,7 +13,7 @@ export async function GET() {
   await loadStoreSettings();
   const dict = getDict("es");
 
-  const productLines = buyableProducts
+  const productLines = buyableProducts()
     .map((product) => {
       const copy = dict.products.items[product.slug as keyof typeof dict.products.items];
       return `- ${copy.name} (${formatMoney(product.priceCents, "es")} MXN, IVA incluido): ${copy.tagline}. ${site.url}/es/products/${product.slug}`;

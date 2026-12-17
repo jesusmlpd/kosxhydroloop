@@ -43,15 +43,16 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, slug } = await params;
   if (!isLocale(locale)) return {};
+  const settings = await loadStoreSettings();
   const product = findProduct(slug);
-  if (!product) return {};
+  if (!product || product.hidden) return {};
   const dict = getDict(locale);
   const copy = dict.products.items[slug as keyof Dict["products"]["items"]];
 
   return pageMeta({
     locale,
     path: `/products/${slug}`,
-    title: copy.name,
+    title: settings.products[product.id]?.copy?.[locale]?.seoTitle ?? copy.name,
     description: copy.metaDescription,
     image: `/og/${slug}.jpg`,
   });
@@ -59,13 +60,17 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function ProductPage({ params }: { params: Params }) {
   const { locale, slug } = await params;
-  await loadStoreSettings();
+  const settings = await loadStoreSettings();
   if (!isLocale(locale)) notFound();
   const product = findProduct(slug);
-  if (!product) notFound();
+  if (!product || product.hidden) notFound();
 
   const dict = getDict(locale);
   const copy = dict.products.items[slug as keyof Dict["products"]["items"]];
+  // Descripcion con formato del panel; sin ella, el texto de fabrica.
+  const bodyHtml = settings.products[product.id]?.copy?.[locale]?.bodyHtml;
+  const manual = findProduct("hydroloop-manual");
+  const wifi = findProduct("hydroloop-wifi");
   const productReviews = reviewsFor(product.id);
   const summary = summarize(productReviews);
   const related = products.filter((item) => item.id !== product.id && item.buyable).slice(0, 3);
@@ -102,7 +107,8 @@ export default async function ProductPage({ params }: { params: Params }) {
                     : null,
               }),
             ]),
-          ),
+            // Los textos se editan en el panel: un "<" no debe poder cerrar el script.
+          ).replace(/</g, "\\u003c"),
         }}
       />
 
@@ -213,7 +219,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                     </div>
                     <StockBar stock={product.stock} dict={dict.socialProof} />
 
-                    <p className="mt-5 text-[16px] text-ink-2">{copy.body}</p>
+                    <ProductBody html={bodyHtml} text={copy.body} className="mt-5" />
 
                     <div className="mt-7" id="buy-anchor">
                       <AddToCart
@@ -270,7 +276,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                   </>
                 ) : (
                   <>
-                    <p className="mt-6 text-[16px] text-ink-2">{copy.body}</p>
+                    <ProductBody html={bodyHtml} text={copy.body} className="mt-6" />
                     <Link href={localePath(locale, "/contact")} className="btn btn-primary mt-7">
                       {dict.products.notifyTitle}
                     </Link>
@@ -410,7 +416,7 @@ export default async function ProductPage({ params }: { params: Params }) {
       ) : null}
 
       {/* Comparativa Manual vs WiFi, solo en los equipos */}
-      {slug === "hydroloop-manual" || slug === "hydroloop-wifi" ? (
+      {manual?.buyable && wifi?.buyable && (slug === manual.slug || slug === wifi.slug) ? (
         <section className="section pt-0">
           <div className="shell max-w-4xl">
             <Reveal>
@@ -443,10 +449,10 @@ export default async function ProductPage({ params }: { params: Params }) {
                     <tr>
                       <td className="px-5 py-3.5 text-ink-3">{dict.products.price}</td>
                       <td className="px-5 py-3.5 font-display font-bold">
-                        {formatMoney(379900, locale)}
+                        {formatMoney(manual.priceCents, locale)}
                       </td>
                       <td className="px-5 py-3.5 font-display font-bold">
-                        {formatMoney(399900, locale)}
+                        {formatMoney(wifi.priceCents, locale)}
                       </td>
                     </tr>
                   </tbody>
@@ -517,7 +523,7 @@ export default async function ProductPage({ params }: { params: Params }) {
           <h2 className="text-[clamp(22px,3vw,32px)]">{copy.seo.title}</h2>
           <div className="mt-5 space-y-4">
             {copy.seo.paragraphs.map((paragraph) => (
-              <p key={paragraph.slice(0, 40)} className="text-[16px] leading-relaxed text-ink-2">
+              <p key={paragraph} className="text-[16px] leading-relaxed text-ink-2">
                 {paragraph}
               </p>
             ))}
@@ -547,6 +553,12 @@ export default async function ProductPage({ params }: { params: Params }) {
       <div aria-hidden="true" className="h-20 md:hidden" />
     </article>
   );
+}
+
+/** Descripcion del producto. El HTML del panel llega saneado por sanitizeSettings. */
+function ProductBody({ html, text, className }: { html?: string; text: string; className: string }) {
+  if (!html) return <p className={`${className} text-[16px] text-ink-2`}>{text}</p>;
+  return <div className={`${className} rich-text text-[16px] text-ink-2`} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 function Check() {

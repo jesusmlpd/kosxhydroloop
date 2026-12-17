@@ -112,6 +112,15 @@ export const cart = {
     commit({ ...state, lines, reservedAt: touched(lines), open: options.open ?? true });
   },
 
+  /**
+   * Deja al menos esa cantidad, sin sumar a lo que ya hay. Es lo que necesita un
+   * enlace de correo: abrirlo dos veces no debe duplicar el pedido.
+   */
+  ensure(id: string, qty: number) {
+    const missing = qty - (state.lines.find((line) => line.id === id)?.qty ?? 0);
+    if (missing > 0) cart.add(id, missing, { open: false });
+  },
+
   setQty(id: string, qty: number) {
     const product = findProductById(id);
     if (!product) return;

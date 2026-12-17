@@ -10,6 +10,7 @@
  * El dinero va en centavos, como en el resto de la tienda.
  */
 import { commerce } from "@/lib/commerce";
+import { sanitizeHtml } from "@/lib/rich-text";
 import { products } from "@/lib/site";
 
 export type PromoCopy = { title: string; body: string; cta: string };
@@ -26,6 +27,44 @@ export const EMPTY_HERO: HeroCopy = {
   ctaPrimary: "",
   ctaSecondary: "",
   note: "",
+};
+
+/** active = a la venta, soon = visible sin compra, draft = oculto en toda la tienda. */
+export const PRODUCT_STATUSES = ["active", "soon", "draft"] as const;
+export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
+
+/** Textos de un producto en un idioma. Lo que falta usa el texto de fabrica (lib/dict). */
+export type ProductCopy = {
+  name?: string;
+  tagline?: string;
+  /** Descripcion con formato, ya saneada por lib/rich-text. */
+  bodyHtml?: string;
+  ideal?: string;
+  includes?: string[];
+  specs?: Array<{ label: string; value: string }>;
+  seoTitle?: string;
+  metaDescription?: string;
+  longTitle?: string;
+  /** Parrafos separados por una linea en blanco. */
+  longText?: string;
+};
+
+/** Lo que el panel cambia de un producto. Solo se guarda lo distinto al codigo. */
+export type ProductOverride = {
+  priceCents?: number;
+  compareAtCents?: number | null;
+  stock?: number;
+  status?: ProductStatus;
+  /** Seguir vendiendo con inventario en cero. */
+  oversell?: boolean;
+  /** Costo por pieza. PRIVADO: publicSettings lo quita, solo lo ve el panel. */
+  costCents?: number;
+  sku?: string;
+  weightKg?: number | null;
+  dimensions?: string;
+  /** Fotos en orden; la primera es la principal. */
+  gallery?: string[];
+  copy?: { es?: ProductCopy; en?: ProductCopy };
 };
 
 export type StoreSettings = {
@@ -47,7 +86,7 @@ export type StoreSettings = {
     popupEs: PromoCopy;
     popupEn: PromoCopy;
   };
-  products: Record<string, { priceCents?: number; compareAtCents?: number | null; stock?: number }>;
+  products: Record<string, ProductOverride>;
   /** Cupones activos del checkout. Un cupon apagado o vencido no se acepta. */
   coupons: Array<{ code: string; percentOff: number; endsAt: string | null; enabled: boolean }>;
   hero: { es: HeroCopy; en: HeroCopy };
@@ -101,7 +140,20 @@ export const DEFAULT_SETTINGS: StoreSettings = {
 const BASE = {
   shipping: { ...commerce.shipping },
   products: Object.fromEntries(
-    products.map((p) => [p.id, { priceCents: p.priceCents, compareAtCents: p.compareAtCents, stock: p.stock }]),
+    products.map((p) => [
+      p.id,
+      {
+        priceCents: p.priceCents,
+        compareAtCents: p.compareAtCents,
+        stock: p.stock,
+        status: (p.comingSoon ? "soon" : "active") as ProductStatus,
+        sku: p.sku,
+        weightKg: p.weightKg,
+        dimensions: p.dimensions,
+        image: p.image,
+        gallery: [...p.gallery],
+      },
+    ]),
   ),
 };
 
@@ -135,6 +187,35 @@ const heroCopy = (value: unknown): HeroCopy => {
   const v = (value ?? {}) as Record<string, unknown>;
   const out = { ...EMPTY_HERO };
   for (const field of HERO_FIELDS) out[field] = text(v[field], "", field === "body" ? 400 : 120);
+  return out;
+};
+
+/** Solo fotos del propio sitio: las del repositorio o las subidas desde el panel. */
+export const isProductImage = (value: unknown): value is string =>
+  typeof value === "string" &&
+  (/^\/media\/(?:[\w-]+\/)*[\w-]+\.(webp|png|jpe?g|avif)$/.test(value) || /^\/api\/media\/[a-f0-9]{24}\.(webp|png|jpg)$/.test(value));
+
+const productCopy = (value: unknown): ProductCopy => {
+  const v = (value ?? {}) as Record<string, unknown>;
+  const out: ProductCopy = {};
+  const limits = { name: 90, tagline: 140, ideal: 300, seoTitle: 90, metaDescription: 320, longTitle: 140, longText: 8000 } as const;
+  for (const key of Object.keys(limits) as Array<keyof typeof limits>) {
+    const clean = text(v[key], "", limits[key]);
+    if (clean) out[key] = clean;
+  }
+  const html = typeof v.bodyHtml === "string" ? sanitizeHtml(v.bodyHtml) : "";
+  if (html) out.bodyHtml = html;
+  if (Array.isArray(v.includes)) {
+    const list = v.includes.map((item) => text(item, "", 200)).filter(Boolean).slice(0, 30);
+    if (list.length) out.includes = list;
+  }
+  if (Array.isArray(v.specs)) {
+    const list = v.specs
+      .map((item) => ({ label: text(item?.label, "", 80), value: text(item?.value, "", 200) }))
+      .filter((item) => item.label && item.value)
+      .slice(0, 30);
+    if (list.length) out.specs = list;
+  }
   return out;
 };
 
@@ -218,9 +299,42 @@ export function sanitizeSettings(input: unknown): StoreSettings {
       entry.compareAtCents = item.compareAtCents === null ? null : int(item.compareAtCents, 0, 100_000_000, 0) || null;
     }
     if (item.stock !== undefined) entry.stock = int(item.stock, 0, 100_000, product.stock);
+    if (PRODUCT_STATUSES.includes(item.status as ProductStatus)) entry.status = item.status as ProductStatus;
+    if (item.oversell) entry.oversell = true;
+    if (item.costCents !== undefined) entry.costCents = int(item.costCents, 0, 100_000_000, 0);
+    if (text(item.sku, "", 60)) entry.sku = text(item.sku, "", 60);
+    if (item.weightKg === null) entry.weightKg = null;
+    else if (Number(item.weightKg) > 0) entry.weightKg = Math.min(1000, Math.round(Number(item.weightKg) * 1000) / 1000);
+    if (typeof item.dimensions === "string") entry.dimensions = text(item.dimensions, "", 80);
+    if (Array.isArray(item.gallery)) {
+      const gallery = [...new Set(item.gallery.filter(isProductImage))].slice(0, 20);
+      if (gallery.length) entry.gallery = gallery;
+    }
+    const copies = (item.copy ?? {}) as Record<string, unknown>;
+    const es = productCopy(copies.es);
+    const en = productCopy(copies.en);
+    if (Object.keys(es).length || Object.keys(en).length) entry.copy = { es, en };
     out.products[product.id] = entry;
   }
   return out;
+}
+
+/** Piezas que se pueden pedir de un producto agotado que se sigue vendiendo. */
+const OVERSELL_STOCK = 99;
+
+/** Lo que viaja al navegador: sin costos y sin textos, que ya van en la pagina. */
+export function publicSettings(settings: StoreSettings): StoreSettings {
+  return {
+    ...settings,
+    products: Object.fromEntries(
+      Object.entries(settings.products).map(([id, item]) => {
+        const visible = { ...item };
+        delete visible.costCents;
+        delete visible.copy;
+        return [id, visible];
+      }),
+    ),
+  };
 }
 
 /**
@@ -245,8 +359,21 @@ export function applySettings(settings: StoreSettings) {
     const base = BASE.products[product.id];
     const over = settings.products[product.id] ?? {};
     product.priceCents = over.priceCents ?? base.priceCents;
-    product.compareAtCents = over.compareAtCents === undefined ? base.compareAtCents : over.compareAtCents;
-    product.stock = over.stock ?? base.stock;
+    const compareAt = over.compareAtCents === undefined ? base.compareAtCents : over.compareAtCents;
+    // Un precio tachado menor al precio no es una oferta: no se muestra.
+    product.compareAtCents = compareAt && compareAt > product.priceCents ? compareAt : null;
+    const status = over.status ?? base.status;
+    product.hidden = status === "draft";
+    product.comingSoon = status === "soon";
+    product.buyable = status === "active";
+    // Sin venta no hay inventario: asi el carrito y el cobro lo rechazan solos.
+    const stock = over.stock ?? base.stock;
+    product.stock = status !== "active" ? 0 : stock <= 0 && over.oversell ? OVERSELL_STOCK : stock;
+    product.sku = over.sku ?? base.sku;
+    product.weightKg = over.weightKg === undefined ? base.weightKg : over.weightKg;
+    product.dimensions = over.dimensions === undefined ? base.dimensions : over.dimensions || null;
+    product.gallery = over.gallery ?? base.gallery;
+    product.image = over.gallery?.[0] ?? base.image;
   }
 }
 

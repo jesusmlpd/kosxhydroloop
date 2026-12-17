@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { formatMoney } from "@/lib/commerce";
-import { HERO_FIELDS, isMercadoLibreUrl, type HeroCopy, type HeroField, type PromoCopy, type StoreSettings } from "@/lib/store-settings";
+import { HERO_FIELDS, type HeroCopy, type HeroField, type PromoCopy, type StoreSettings } from "@/lib/store-settings";
 
 const HERO_LABELS: Record<HeroField, string> = {
   eyebrow: "Etiqueta de arriba",
@@ -14,14 +14,6 @@ const HERO_LABELS: Record<HeroField, string> = {
   note: "Línea de confianza (debajo de los botones)",
 };
 
-type Item = {
-  id: string;
-  name: string;
-  base: { priceCents: number; compareAtCents: number | null; stock: number };
-};
-
-type ProductForm = { price: string; compareAt: string; stock: string };
-
 const pesos = (cents: number) => String(cents / 100);
 const toCents = (value: string) => Math.round(Number(value.replace(/[$,\s]/g, "")) * 100);
 // Las fechas del panel son dias; el sitio las cierra al final del dia en hora del Centro.
@@ -30,14 +22,15 @@ const endOfDay = (day: string) => (day ? `${day}T23:59:59-06:00` : null);
 
 /**
  * Editor de los ajustes de la tienda. Lo guardado aqui lo lee el sitio en vivo:
- * envio, barra y ventana de promo, y precios e inventario por producto.
+ * envio, promos, cupones y textos del inicio. Los productos tienen su propia
+ * ficha en components/admin-product.
  */
-export type StoreSection = "productos" | "envio-promos" | "inicio" | "descuentos";
+export type StoreSection = "envio-promos" | "inicio" | "descuentos";
 
 export function StoreEditor({
   section,
   initial,
-  items,
+  heroPriceCents,
   heroDefaults,
   canSave,
   usingMemory,
@@ -45,7 +38,8 @@ export function StoreEditor({
   /** Que parte de la tienda se edita en esta pagina; solo eso se guarda. */
   section: StoreSection;
   initial: StoreSettings;
-  items: Item[];
+  /** Precio que muestra el boton del hero en la vista previa. */
+  heroPriceCents: number;
   /** Textos de fabrica del hero, para mostrarlos de ejemplo en cada campo. */
   heroDefaults: { es: HeroCopy; en: HeroCopy };
   canSave: boolean;
@@ -88,48 +82,12 @@ export function StoreEditor({
   const setCoupon = (index: number, patch: Partial<(typeof coupons)[number]>) =>
     setCoupons((current) => current.map((coupon, i) => (i === index ? { ...coupon, ...patch } : coupon)));
 
-  const [forms, setForms] = useState<Record<string, ProductForm>>(() =>
-    Object.fromEntries(
-      items.map((item) => {
-        const over = initial.products[item.id] ?? {};
-        return [
-          item.id,
-          {
-            price: over.priceCents !== undefined ? pesos(over.priceCents) : "",
-            compareAt: over.compareAtCents ? pesos(over.compareAtCents) : "",
-            stock: over.stock !== undefined ? String(over.stock) : "",
-          },
-        ];
-      }),
-    ),
-  );
-
-  const [mlLinks, setMlLinks] = useState<Record<string, string>>(initial.mercadoLibre);
-
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const setForm = (id: string, patch: Partial<ProductForm>) =>
-    setForms((current) => ({ ...current, [id]: { ...current[id], ...patch } }));
-
   async function save() {
-    // Un enlace mal escrito se descartaria en silencio: mejor avisar antes.
-    const badLink = section === "productos" && Object.values(mlLinks).some((link) => link.trim() && !isMercadoLibreUrl(link.trim()));
-    if (badLink) {
-      setNotice({ ok: false, text: "Revisa los enlaces de Mercado Libre: deben empezar con https://meli.la/ o ser de mercadolibre.com.mx." });
-      return;
-    }
     setSaving(true);
     setNotice(null);
-    const productsPayload: StoreSettings["products"] = {};
-    for (const item of items) {
-      const form = forms[item.id];
-      const entry: StoreSettings["products"][string] = {};
-      if (form.price.trim() !== "") entry.priceCents = toCents(form.price);
-      if (form.compareAt.trim() !== "") entry.compareAtCents = toCents(form.compareAt);
-      if (form.stock.trim() !== "") entry.stock = Math.round(Number(form.stock));
-      if (Object.keys(entry).length) productsPayload[item.id] = entry;
-    }
     // Solo se manda lo de esta pagina: el servidor lo mezcla con lo ya guardado.
     const payload: Partial<StoreSettings> =
       section === "envio-promos"
@@ -157,11 +115,9 @@ export function StoreEditor({
               endsAt: endOfDay(blackFriday.endsAt) ?? "",
             },
           }
-        : section === "productos"
-          ? { products: productsPayload, mercadoLibre: mlLinks }
-          : section === "inicio"
-            ? { hero }
-            : {
+        : section === "inicio"
+          ? { hero }
+          : {
                 coupons: coupons.map((coupon) => ({
                   code: coupon.code,
                   percentOff: Number(coupon.percentOff),
@@ -437,62 +393,6 @@ export function StoreEditor({
       </section>
       ) : null}
 
-      {section === "productos" ? (
-      <section className="card p-6">
-        <h2 className="text-[18px]">Precios e inventario</h2>
-        <p className="mt-1 text-[14px] text-ink-2">
-          Deja un campo vacío para usar el valor de fábrica. Precios con IVA incluido. El precio tachado solo se muestra
-          si es mayor al precio. Las piezas disponibles salen como “Quedan N” cuando son 10 o menos.
-        </p>
-        <div className="mt-4 space-y-5">
-          {items.map((item) => (
-            <div key={item.id} className="grid gap-4 border-t border-line pt-4 first:border-0 first:pt-0 sm:grid-cols-4">
-              <p className="font-display text-[15px] font-semibold sm:pt-7">{item.name}</p>
-              <Num
-                label="Precio (MXN)"
-                value={forms[item.id].price}
-                onChange={(price) => setForm(item.id, { price })}
-                placeholder={pesos(item.base.priceCents)}
-              />
-              <Num
-                label="Precio tachado (MXN)"
-                value={forms[item.id].compareAt}
-                onChange={(compareAt) => setForm(item.id, { compareAt })}
-                placeholder={item.base.compareAtCents ? pesos(item.base.compareAtCents) : "ninguno"}
-              />
-              <Num
-                label="Piezas disponibles"
-                value={forms[item.id].stock}
-                onChange={(stock) => setForm(item.id, { stock })}
-                placeholder={String(item.base.stock)}
-              />
-            </div>
-          ))}
-        </div>
-      </section>
-      ) : null}
-
-      {section === "productos" ? (
-      <section className="card p-6">
-        <h2 className="text-[18px]">Botón de Mercado Libre</h2>
-        <p className="mt-1 text-[14px] text-ink-2">
-          Pega el enlace de la publicación de cada producto. El botón sale en su página y en su tarjeta de la tienda. Deja
-          el campo vacío para no mostrarlo.
-        </p>
-        <div className="mt-4 space-y-4">
-          {items.map((item) => (
-            <Txt
-              key={item.id}
-              label={item.name}
-              value={mlLinks[item.id] ?? ""}
-              onChange={(link) => setMlLinks((current) => ({ ...current, [item.id]: link }))}
-              max={600}
-            />
-          ))}
-        </div>
-      </section>
-      ) : null}
-
       <div className="flex flex-wrap items-center gap-4">
         <button type="button" onClick={save} disabled={saving || !canSave} className="btn btn-primary disabled:opacity-60">
           {saving ? "Guardando…" : "Guardar cambios"}
@@ -513,8 +413,7 @@ export function StoreEditor({
           banner={{ enabled: bannerEnabled, es: bannerEs, en: bannerEn }}
           popup={{ enabled: popupEnabled, es: popupEs, en: popupEn }}
           shipping={{ flat, freeFrom, freeUntil }}
-          items={items}
-          forms={forms}
+          heroPriceCents={heroPriceCents}
         />
       </aside>
     ) : null}
@@ -606,8 +505,7 @@ function StorePreview({
   banner,
   popup,
   shipping,
-  items,
-  forms,
+  heroPriceCents,
 }: {
   section: StoreSection;
   hero: { es: HeroCopy; en: HeroCopy };
@@ -615,17 +513,11 @@ function StorePreview({
   banner: { enabled: boolean; es: string; en: string };
   popup: { enabled: boolean; es: PromoCopy; en: PromoCopy };
   shipping: { flat: string; freeFrom: string; freeUntil: string };
-  items: Item[];
-  forms: Record<string, ProductForm>;
+  heroPriceCents: number;
 }) {
   const [locale, setLocale] = useState<"es" | "en">("es");
   const pick = (field: HeroField) => hero[locale][field] || heroDefaults[locale][field];
-  // El hero muestra el precio del Manual ("Comprar desde"), como el sitio.
-  const manual = items.find((item) => item.id === "hl-manual") ?? items[0];
-  const typed = manual ? forms[manual.id]?.price.trim() : "";
-  const lowest = manual ? (typed ? toCents(typed) : manual.base.priceCents) : 0;
   const flat = Number(shipping.flat || "0");
-  const link = section === "inicio" ? "/es" : section === "productos" ? "/es/products" : "/es";
 
   return (
     <div className="card overflow-hidden">
@@ -655,7 +547,7 @@ function StorePreview({
             <p className="mt-2 text-[12.5px] leading-relaxed opacity-85">{pick("body")}</p>
             <div className="mt-3 flex flex-wrap gap-2 text-[12px] font-semibold">
               <span className="rounded-full bg-white px-3 py-1.5 text-[#071b23]">
-                {pick("ctaPrimary")} {formatMoney(lowest, locale)}
+                {pick("ctaPrimary")} {formatMoney(heroPriceCents, locale)}
               </span>
               <span className="rounded-full border border-white/40 px-3 py-1.5">{pick("ctaSecondary")}</span>
             </div>
@@ -708,34 +600,7 @@ function StorePreview({
           </>
         ) : null}
 
-        {section === "productos" ? (
-          <ul className="space-y-3">
-            {items.map((item) => {
-              const form = forms[item.id];
-              const price = form.price.trim() ? toCents(form.price) : item.base.priceCents;
-              const compare = form.compareAt.trim() ? toCents(form.compareAt) : item.base.compareAtCents;
-              const stock = form.stock.trim() ? Math.round(Number(form.stock)) : item.base.stock;
-              return (
-                <li key={item.id} className="rounded-2xl border border-line p-3">
-                  <p className="font-display text-[14px] font-bold">{item.name}</p>
-                  <p className="mt-1 text-[13px] tabular-nums">
-                    <strong>{formatMoney(price, locale)}</strong>
-                    {compare && compare > price ? (
-                      <span className="ml-2 text-ink-3 line-through">{formatMoney(compare, locale)}</span>
-                    ) : null}
-                  </p>
-                  {stock <= 10 ? (
-                    <p className="mt-1 text-[12px] font-semibold text-[#a1332f]">
-                      {stock === 0 ? (locale === "es" ? "Agotado" : "Sold out") : locale === "es" ? `Quedan ${stock}` : `Only ${stock} left`}
-                    </p>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
-
-        <a href={link} target="_blank" rel="noreferrer" className="block text-center text-[12.5px] font-semibold text-deep underline">
+        <a href="/es" target="_blank" rel="noreferrer" className="block text-center text-[12.5px] font-semibold text-deep underline">
           Ver en el sitio ↗
         </a>
       </div>

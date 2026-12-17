@@ -276,7 +276,7 @@ export const es = {
           ],
         },
         tagline: "Activación simple y control directo",
-        body: "La opción más práctica: un botón en la pared y listo. Se activa cuando tú quieres, se apaga solo al llegar la temperatura. Viene en versión sin tapa con botón sencillo, para que le pongas la tapa que combine con los apagadores de tu casa.",
+        body: "¿Dejas correr la regadera hasta que sale caliente? Esa agua limpia se va al drenaje. Hydroloop® Manual la regresa al calentador: oprimes un botón en la pared, el equipo se apaga solo al llegar la temperatura y abres la llave con el agua ya caliente. Se instala sin obra. Viene sin tapa y con botón sencillo, para que le pongas la que combine con los apagadores de tu casa.",
         ideal: "Quien quiere ahorrar agua sin configurar nada.",
         specs: [
           { label: "Activación", value: "Botón en pared" },
@@ -312,7 +312,7 @@ export const es = {
           ],
         },
         tagline: "Comodidad inteligente a tu medida",
-        body: "Todo lo del modelo Manual, más control desde el celular. Programa encendido por día y hora, o actívalo a distancia antes de llegar a casa. Funciona con Alexa, Google Assistant y SmartThings. Necesita señal de WiFi en el punto donde se instala.",
+        body: "Deja de esperar el agua caliente y de tirar la fría todas las mañanas. Hydroloop® WiFi regresa esa agua al calentador y la tiene lista a la hora que tú programes, o la activas desde el celular antes de llegar a casa. Hace todo lo del modelo Manual y funciona con Alexa, Google Assistant y SmartThings. Necesita señal de WiFi en el punto donde se instala.",
         ideal: "Quien quiere que el agua caliente ya esté lista cuando llega al baño.",
         specs: [
           { label: "Activación", value: "Botón, app o voz" },
@@ -616,7 +616,7 @@ export const es = {
     discount: "Descuento",
     shipping: "Envío",
     shippingFree: "Gratis",
-    giftKit: "Kit de instalación de regalo ×{n} (Buen Fin)",
+    giftKit: "Kit de instalación de regalo ×{n}",
     taxIncluded: "IVA incluido",
     total: "Total",
     checkout: "Ir a pagar",

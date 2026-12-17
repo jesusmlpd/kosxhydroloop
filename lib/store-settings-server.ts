@@ -1,6 +1,8 @@
 import { revalidateTag } from "next/cache";
 import { kv, kvAvailable, kvConfigured } from "@/lib/kv";
 import { getDict } from "@/lib/dict";
+import { htmlToText } from "@/lib/rich-text";
+import { products } from "@/lib/site";
 import { HERO_FIELDS, DEFAULT_SETTINGS, applySettings, sanitizeSettings, type StoreSettings } from "@/lib/store-settings";
 
 const KEY = "hl:store-settings";
@@ -52,11 +54,51 @@ function applyHero(settings: StoreSettings) {
   }
 }
 
+type ItemCopy = {
+  name: string;
+  metaDescription: string;
+  seo: { title: string; paragraphs: string[] };
+  tagline: string;
+  body: string;
+  ideal: string;
+  specs: Array<{ label: string; value: string }>;
+  includes: string[];
+};
+const itemsOf = (locale: "es" | "en") => getDict(locale).products.items as unknown as Record<string, ItemCopy>;
+
+/** Textos de fabrica de cada producto, por slug. */
+export const PRODUCT_COPY_BASE = { es: structuredClone(itemsOf("es")), en: structuredClone(itemsOf("en")) };
+
+/** Pone los textos de producto del panel en el diccionario. Igual que el hero: siempre parte de los de fabrica. */
+function applyProductCopy(settings: StoreSettings) {
+  for (const locale of ["es", "en"] as const) {
+    const items = itemsOf(locale);
+    for (const product of products) {
+      const base = PRODUCT_COPY_BASE[locale][product.slug];
+      const over = settings.products[product.id]?.copy?.[locale] ?? {};
+      Object.assign(items[product.slug], {
+        name: over.name ?? base.name,
+        tagline: over.tagline ?? base.tagline,
+        body: over.bodyHtml ? htmlToText(over.bodyHtml) : base.body,
+        ideal: over.ideal ?? base.ideal,
+        includes: over.includes ?? base.includes,
+        specs: over.specs ?? base.specs,
+        metaDescription: over.metaDescription ?? base.metaDescription,
+        seo: {
+          title: over.longTitle ?? base.seo.title,
+          paragraphs: over.longText ? over.longText.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean) : base.seo.paragraphs,
+        },
+      });
+    }
+  }
+}
+
 /** Lee los ajustes y los aplica al catalogo del proceso. Llamar al inicio de cada pagina o ruta que muestre o cobre precios. */
 export async function loadStoreSettings(): Promise<StoreSettings> {
   const settings = await read(false);
   applySettings(settings);
   applyHero(settings);
+  applyProductCopy(settings);
   return settings;
 }
 

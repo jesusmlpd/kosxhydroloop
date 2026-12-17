@@ -12,8 +12,7 @@ import { findProductById } from "@/lib/site";
  * Es lo que hace que un correo de carrito abandonado o una campana con un
  * combo armado aterricen con el carrito ya puesto. Los ids que no existen y
  * los cupones invalidos se ignoran sin romper la pagina, y los parametros se
- * limpian de la barra para que nadie comparta un link que vuelve a sumar
- * piezas cada vez que se recarga.
+ * limpian de la barra al terminar.
  */
 export function CartFromUrl() {
   const params = useSearchParams();
@@ -40,7 +39,9 @@ export function CartFromUrl() {
       if (!product) continue;
       const qty = Math.max(1, Math.min(Number(rawQty) || 1, product.stock));
       if (qty > 0) {
-        cart.add(product.id, qty, { open: false });
+        // No se suma: el cliente casi siempre conserva su carrito y cada correo
+        // le agregaba otra pieza.
+        cart.ensure(product.id, qty);
         added = true;
       }
     }

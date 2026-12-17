@@ -275,7 +275,7 @@ export const en: Dict = {
           ],
         },
         tagline: "Simple activation, direct control",
-        body: "The most practical option: one button on the wall and that is it. It starts when you want and stops on its own once the temperature arrives. It ships without a faceplate and with a plain button, so you can match the switches you already have.",
+        body: "Do you let the shower run until it gets hot? That clean water goes down the drain. Hydroloop® Manual sends it back to the heater: press a button on the wall, the unit stops on its own once the temperature arrives, and you open the tap to water that is already hot. No construction needed. It ships without a faceplate and with a plain button, so you can match the switches you already have.",
         ideal: "Anyone who wants to save water without configuring anything.",
         specs: [
           { label: "Activation", value: "Wall button" },
@@ -311,7 +311,7 @@ export const en: Dict = {
           ],
         },
         tagline: "Smart comfort on your terms",
-        body: "Everything the Manual does, plus control from your phone. Schedule it by day and time, or trigger it remotely before you get home. Works with Alexa, Google Assistant and SmartThings. It needs WiFi signal where the unit is installed.",
+        body: "Stop waiting for hot water and wasting the cold every morning. Hydroloop® WiFi sends that water back to the heater and has it ready at the time you schedule, or you trigger it from your phone before you get home. It does everything the Manual does and works with Alexa, Google Assistant and SmartThings. It needs WiFi signal where the unit is installed.",
         ideal: "Anyone who wants hot water ready before they walk into the bathroom.",
         specs: [
           { label: "Activation", value: "Button, app or voice" },
@@ -615,7 +615,7 @@ export const en: Dict = {
     discount: "Discount",
     shipping: "Shipping",
     shippingFree: "Free",
-    giftKit: "Free installation kit ×{n} (Buen Fin)",
+    giftKit: "Free installation kit ×{n}",
     taxIncluded: "Tax included",
     total: "Total",
     checkout: "Go to checkout",

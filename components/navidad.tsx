@@ -29,7 +29,7 @@ export function useNavidad() {
 
 /** Mensualidad a 6 meses del equipo más barato, redondeada hacia arriba al peso. */
 function fromMonthly(locale: Locale) {
-  const prices = buyableProducts.filter((product) => !product.accessory && !product.comingSoon).map((product) => product.priceCents);
+  const prices = buyableProducts().filter((product) => !product.accessory && !product.comingSoon).map((product) => product.priceCents);
   if (!prices.length) return null;
   return formatMoney(Math.ceil(Math.min(...prices) / commerce.msiMonths / 100) * 100, locale);
 }

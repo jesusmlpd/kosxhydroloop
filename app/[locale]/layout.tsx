@@ -13,13 +13,14 @@ import { BuenFinBubble } from "@/components/buen-fin";
 import { NavidadBubble } from "@/components/navidad";
 import { PromoPopup } from "@/components/promo-popup";
 import { StoreHydrator } from "@/components/store-hydrator";
+import { publicSettings } from "@/lib/store-settings";
 import { PurchaseToasts } from "@/components/social-proof";
 import { WhatsappFab } from "@/components/whatsapp-fab";
 import { ThemeScript } from "@/components/theme-script";
 import { getDict } from "@/lib/dict";
 import { isLocale, locales } from "@/lib/i18n";
 import { organizationSchema, graph, websiteSchema } from "@/lib/schema";
-import { site } from "@/lib/site";
+import { buyableProducts, site } from "@/lib/site";
 import { loadStoreSettings } from "@/lib/store-settings-server";
 import "../globals.css";
 
@@ -97,7 +98,8 @@ export default async function LocaleLayout({
   if (!isLocale(locale)) notFound();
 
   const dict = getDict(locale);
-  const settings = await loadStoreSettings();
+  // Va a componentes del navegador: sin costos ni textos.
+  const settings = publicSettings(await loadStoreSettings());
 
   return (
     <html
@@ -143,11 +145,9 @@ export default async function LocaleLayout({
         <WhatsappFab label={dict.contact.whatsappCta} />
         <PurchaseToasts
           dict={dict.socialProof}
-          productNames={[
-            dict.products.items["hydroloop-manual"].name,
-            dict.products.items["hydroloop-wifi"].name,
-            dict.products.items["kit-caja-de-instalacion"].name,
-          ]}
+          productNames={buyableProducts().map(
+            (product) => dict.products.items[product.slug as keyof typeof dict.products.items].name,
+          )}
         />
         {/* useSearchParams necesita Suspense para no volver dinamica cada pagina. */}
         <Suspense fallback={null}>
