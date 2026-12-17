@@ -10,8 +10,8 @@ import { fill, localePath, type Locale } from "@/lib/i18n";
 import { buyableProducts } from "@/lib/site";
 
 /**
- * Temática de Navidad: 15% en la segunda unidad, kit de regalo y 3 o 6 meses
- * sin intereses. Todo sale de commerce.secondUnit (se edita en el panel):
+ * Temática de Navidad: % de descuento (en todos los equipos o en la segunda
+ * unidad), kit de regalo y 3 o 6 meses sin intereses. Todo sale de commerce.secondUnit (se edita en el panel):
  * fuera de las fechas o apagada, nada de esto se dibuja.
  */
 
@@ -20,11 +20,11 @@ const GOLD = "#f5c451";
 
 export function useNavidad() {
   const now = useNow();
-  const { percentOff, endsAt } = commerce.secondUnit;
+  const { percentOff, endsAt, appliesTo } = commerce.secondUnit;
   const live = now > 0 && secondUnitLive(now);
   const msLeft = Math.max(0, new Date(endsAt).getTime() - now);
   const lastDay = live && msLeft <= 86_400_000;
-  return { live, msLeft, lastDay, percentOff, endsAt };
+  return { live, msLeft, lastDay, percentOff, endsAt, all: appliesTo === "all" };
 }
 
 /** Mensualidad a 6 meses del equipo más barato, redondeada hacia arriba al peso. */
@@ -65,7 +65,7 @@ function Lights() {
 
 /** Portada de la promo en el inicio, arriba de todo. */
 export function NavidadHero({ locale, dict }: { locale: Locale; dict: Dict }) {
-  const { live, msLeft, lastDay, percentOff, endsAt } = useNavidad();
+  const { live, msLeft, lastDay, percentOff, endsAt, all } = useNavidad();
   if (!live) return null;
   const text = dict.navidad;
   const monthly = fromMonthly(locale);
@@ -81,7 +81,7 @@ export function NavidadHero({ locale, dict }: { locale: Locale; dict: Dict }) {
           <p className="mt-4 font-display text-[clamp(54px,11vw,128px)] font-extrabold leading-[0.9] tracking-tight">
             <span style={{ color: GOLD }}>{percentOff}%</span> {text.offWord}
           </p>
-          <p className="mt-2 font-display text-[clamp(20px,3vw,30px)] font-bold">{text.headline}</p>
+          <p className="mt-2 font-display text-[clamp(20px,3vw,30px)] font-bold">{all ? text.allHeadline : text.headline}</p>
           <ul className="mt-4 space-y-1.5 text-[clamp(15px,1.8vw,18px)] text-white/90">
             <li className="flex gap-2"><span aria-hidden="true">🎁</span><span>{text.kit}</span></li>
             <li className="flex gap-2">
@@ -102,7 +102,7 @@ export function NavidadHero({ locale, dict }: { locale: Locale; dict: Dict }) {
           <Link href={localePath(locale, "/products")} className="btn text-black hover:brightness-95" style={{ backgroundColor: GOLD }}>
             {text.cta}
           </Link>
-          <p className="max-w-xs text-[12px] text-white/60 md:text-right">{fill(text.note, { date: endDay(endsAt, locale) })}</p>
+          <p className="max-w-xs text-[12px] text-white/60 md:text-right">{fill(all ? text.allNote : text.note, { date: endDay(endsAt, locale) })}</p>
         </div>
       </div>
       <Lights />
@@ -112,7 +112,7 @@ export function NavidadHero({ locale, dict }: { locale: Locale; dict: Dict }) {
 
 /** Precio de la segunda unidad y los MSI, para tarjetas y página de producto. */
 export function NavidadPrice({ priceCents, accessory, locale, dict }: { priceCents: number; accessory?: boolean; locale: Locale; dict: Dict["navidad"] }) {
-  const { live, percentOff } = useNavidad();
+  const { live, percentOff, all } = useNavidad();
   if (!live || accessory) return null;
   const second = priceCents - Math.round((priceCents * percentOff) / 100);
   return (
@@ -120,7 +120,7 @@ export function NavidadPrice({ priceCents, accessory, locale, dict }: { priceCen
       <span className="rounded px-1.5 py-0.5 font-bold text-white" style={{ backgroundColor: RED }}>
         -{percentOff}%
       </span>
-      {fill(dict.price, { price: formatMoney(second, locale) })}
+      {fill(all ? dict.allPrice : dict.price, { price: formatMoney(second, locale) })}
       <span style={{ color: GOLD }}>· {dict.msiShort}</span>
     </p>
   );
@@ -129,7 +129,7 @@ export function NavidadPrice({ priceCents, accessory, locale, dict }: { priceCen
 /** Burbuja flotante arriba de WhatsApp. No sale en el pago. */
 export function NavidadBubble({ locale, dict }: { locale: Locale; dict: Dict }) {
   const pathname = usePathname() ?? "";
-  const { live, percentOff } = useNavidad();
+  const { live, percentOff, all, endsAt } = useNavidad();
   const [open, setOpen] = useState(false);
   if (!live || /\/(checkout|thank-you|order)(\/|$)/.test(pathname)) return null;
   const text = dict.navidad;
@@ -147,7 +147,7 @@ export function NavidadBubble({ locale, dict }: { locale: Locale; dict: Dict }) 
               ✕
             </button>
           </div>
-          <p className="mt-3 text-[14px] leading-snug">{fill(text.bubble, { percent: percentOff })}</p>
+          <p className="mt-3 text-[14px] leading-snug">{fill(all ? text.allBubble : text.bubble, { percent: percentOff, date: endDay(endsAt, locale) })}</p>
           <Link href={localePath(locale, "/products")} onClick={() => setOpen(false)} className="btn mt-4 w-full text-black hover:brightness-95" style={{ backgroundColor: GOLD }}>
             {text.cta}
           </Link>
@@ -175,14 +175,14 @@ export function NavidadBubble({ locale, dict }: { locale: Locale; dict: Dict }) 
 
 /** Contenido de la barra de anuncios durante la promo. */
 export function NavidadBar({ dict }: { dict: Dict["navidad"] }) {
-  const { msLeft, lastDay, percentOff } = useNavidad();
+  const { msLeft, lastDay, percentOff, all } = useNavidad();
   const { days, hours, minutes, seconds } = splitDuration(msLeft);
   return (
     <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 py-1.5 font-semibold">
       <span className="font-display font-extrabold uppercase" style={{ color: GOLD }}>
         {lastDay ? dict.lastDay : dict.title}
       </span>
-      <span>{fill(dict.bar, { percent: percentOff })}</span>
+      <span>{fill(all ? dict.allBar : dict.bar, { percent: percentOff })}</span>
       <span className="tabular-nums" style={{ color: GOLD }}>
         {days > 0 ? `${days}d ` : null}
         {pad(hours)}:{pad(minutes)}:{pad(seconds)}

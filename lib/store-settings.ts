@@ -9,7 +9,7 @@
  *
  * El dinero va en centavos, como en el resto de la tienda.
  */
-import { commerce } from "@/lib/commerce";
+import { commerce, type SecondUnitMode } from "@/lib/commerce";
 import { sanitizeHtml } from "@/lib/rich-text";
 import { products } from "@/lib/site";
 
@@ -95,8 +95,8 @@ export type StoreSettings = {
   /** Promo Buen Fin (kit gratis y 10% con 2 equipos, 13 al 17 de noviembre). Encendida por defecto. */
   buenFin: { enabled: boolean };
   blackFriday: { enabled: boolean; code: string; percentOff: number; startsAt: string; endsAt: string };
-  /** Navidad: % de descuento en la segunda unidad + kit de regalo, entre dos fechas. */
-  secondUnit: { enabled: boolean; percentOff: number; startsAt: string; endsAt: string };
+  /** Navidad: % de descuento (en todos los equipos o solo en la 2ª unidad) + kit de regalo, entre dos fechas. */
+  secondUnit: { enabled: boolean; appliesTo: SecondUnitMode; percentOff: number; startsAt: string; endsAt: string };
   checkout: {
     /** Pago corto: solo nombre y correo; Stripe pide dirección y teléfono en su pantalla. */
     short: boolean;
@@ -255,12 +255,18 @@ export function sanitizeSettings(input: unknown): StoreSettings {
       startsAt: date(raw.blackFriday?.startsAt, d.blackFriday.startsAt) ?? d.blackFriday.startsAt,
       endsAt: date(raw.blackFriday?.endsAt, d.blackFriday.endsAt) ?? d.blackFriday.endsAt,
     },
-    secondUnit: {
-      enabled: raw.secondUnit?.enabled === undefined ? d.secondUnit.enabled : Boolean(raw.secondUnit.enabled),
-      percentOff: int(raw.secondUnit?.percentOff, 1, 90, d.secondUnit.percentOff),
-      startsAt: date(raw.secondUnit?.startsAt, d.secondUnit.startsAt) ?? d.secondUnit.startsAt,
-      endsAt: date(raw.secondUnit?.endsAt, d.secondUnit.endsAt) ?? d.secondUnit.endsAt,
-    },
+    // Ajustes guardados antes de que existiera appliesTo son la promo vieja (15% en la
+    // 2ª unidad): se ignoran y toma la del código (10% en todo, acordada el 16 dic).
+    secondUnit:
+      raw.secondUnit && (raw.secondUnit.appliesTo === "all" || raw.secondUnit.appliesTo === "second")
+        ? {
+            enabled: raw.secondUnit.enabled === undefined ? d.secondUnit.enabled : Boolean(raw.secondUnit.enabled),
+            appliesTo: raw.secondUnit.appliesTo as SecondUnitMode,
+            percentOff: int(raw.secondUnit.percentOff, 1, 90, d.secondUnit.percentOff),
+            startsAt: date(raw.secondUnit.startsAt, d.secondUnit.startsAt) ?? d.secondUnit.startsAt,
+            endsAt: date(raw.secondUnit.endsAt, d.secondUnit.endsAt) ?? d.secondUnit.endsAt,
+          }
+        : { ...d.secondUnit },
     checkout: { short: raw.checkout?.short === undefined ? d.checkout.short : Boolean(raw.checkout.short) },
   };
 

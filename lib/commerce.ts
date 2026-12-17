@@ -53,13 +53,15 @@ export const commerce = {
   },
 
   /**
-   * Navidad 2026: con 2 o más equipos, descuento solo en la segunda unidad (en
-   * cada par, la más barata) y kit de instalación de regalo por equipo. No se
+   * Navidad 2026: descuento y kit de instalación de regalo por equipo. No se
    * suma a un cupón: se aplica el que más le convenga al cliente. Se edita en el panel.
+   * appliesTo "all": desde 1 equipo, % en todos los equipos (junta del 16 dic).
+   * appliesTo "second": con 2 o más, % solo en la segunda unidad (la más barata de cada par).
    */
   secondUnit: {
     enabled: true,
-    percentOff: 15,
+    appliesTo: "all" as SecondUnitMode,
+    percentOff: 10,
     startsAt: "2026-12-10T00:00:00-06:00",
     endsAt: "2026-12-19T23:59:59-06:00",
   },
@@ -116,6 +118,8 @@ export const commerce = {
     endsAt: string | null;
   }>,
 };
+
+export type SecondUnitMode = "all" | "second";
 
 export function formatMoney(cents: number, locale: string, currency: string = commerce.currency) {
   return new Intl.NumberFormat(locale === "en" ? "en-US" : "es-MX", {
@@ -222,11 +226,13 @@ export function priceCart(
     promoLive && equipmentUnits >= commerce.buenFin.minUnitsForDiscount
       ? Math.round((equipmentCents * commerce.buenFin.percentOff) / 100)
       : 0;
-  // Navidad: 15% solo a la segunda unidad. Con n equipos, la mitad (hacia abajo)
-  // de las unidades más baratas lleva el descuento.
+  // Navidad: en "all", el % va en todos los equipos desde 1. En "second", con n
+  // equipos la mitad (hacia abajo) de las unidades más baratas lleva el descuento.
   const christmasLive = secondUnitLive(now);
   let secondUnitDiscount = 0;
-  if (christmasLive && equipmentUnits >= 2) {
+  if (christmasLive && commerce.secondUnit.appliesTo === "all" && equipmentUnits >= 1) {
+    secondUnitDiscount = Math.round((equipmentCents * commerce.secondUnit.percentOff) / 100);
+  } else if (christmasLive && equipmentUnits >= 2) {
     const unitPrices = priced
       .filter((line) => isEquipment(line.id))
       .flatMap((line) => Array.from({ length: line.qty }, () => line.unitCents))
