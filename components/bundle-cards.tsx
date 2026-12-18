@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { cart } from "@/lib/cart";
-import { formatMoney } from "@/lib/commerce";
+import { useNow } from "@/lib/clock";
+import { buenFinLive, formatMoney, secondUnitLive } from "@/lib/commerce";
 import type { Dict } from "@/lib/dict";
 import type { Locale } from "@/lib/i18n";
 import { findProduct } from "@/lib/site";
@@ -10,12 +11,16 @@ import { findProduct } from "@/lib/site";
 /** Paquetes de un clic: equipo + kit, directo al carrito. */
 export function BundleCards({ locale, dict }: { locale: Locale; dict: Dict }) {
   const kit = findProduct("kit-caja-de-instalacion");
+  const now = useNow();
+  // En el Buen Fin y en Navidad el kit va de regalo con cada equipo: el paquete cuesta lo mismo que el equipo
+  // y solo se agrega el equipo (el carrito suma el kit de regalo solo).
+  const giftKit = buenFinLive(now) || secondUnitLive(now);
   const bundles = ["hydroloop-manual", "hydroloop-wifi"]
     .map((slug) => findProduct(slug))
     .filter((product) => product && product.stock > 0 && kit && kit.stock > 0)
     .map((product) => ({
       product: product!,
-      totalCents: product!.priceCents + (kit?.priceCents ?? 0),
+      totalCents: product!.priceCents + (giftKit ? 0 : (kit?.priceCents ?? 0)),
     }));
 
   if (!bundles.length || !kit) return null;
@@ -44,6 +49,11 @@ export function BundleCards({ locale, dict }: { locale: Locale; dict: Dict }) {
               <p className="mt-1 text-[13px] text-ink-2">
                 {dict.bundles.includes}: {copy.name}, {kitCopy.name}
               </p>
+              {giftKit ? (
+                <p className="mt-1.5 inline-flex rounded-full bg-aqua/15 px-2.5 py-0.5 text-[12px] font-semibold text-teal">
+                  {dict.bundles.giftKit}
+                </p>
+              ) : null}
               <p className="mt-2 font-display text-[19px] font-bold tabular-nums">
                 {formatMoney(totalCents, locale)}
                 <span className="ml-1.5 text-[12px] font-medium text-ink-3">
@@ -54,7 +64,7 @@ export function BundleCards({ locale, dict }: { locale: Locale; dict: Dict }) {
                 type="button"
                 onClick={() => {
                   cart.add(product.id, 1, { open: false });
-                  cart.add(kit.id, 1, { open: false });
+                  if (!giftKit) cart.add(kit.id, 1, { open: false });
                   cart.open();
                 }}
                 className="btn btn-primary btn-sm mt-3"

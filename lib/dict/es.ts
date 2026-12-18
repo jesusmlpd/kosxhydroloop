@@ -463,6 +463,7 @@ export const es = {
     body: "Un clic y el paquete completo queda en tu carrito.",
     includes: "Incluye",
     add: "Agregar paquete",
+    giftKit: "El kit va de regalo",
   },
 
   announcement: {

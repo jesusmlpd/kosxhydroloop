@@ -4,7 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { cart } from "@/lib/cart";
-import { formatMoney } from "@/lib/commerce";
+import { useNow } from "@/lib/clock";
+import { buenFinLive, formatMoney, secondUnitLive } from "@/lib/commerce";
 import type { Dict } from "@/lib/dict";
 import { localePath, type Locale } from "@/lib/i18n";
 import { findProduct } from "@/lib/site";
@@ -25,7 +26,9 @@ export function ModelQuiz({ locale, dict }: { locale: Locale; dict: Dict }) {
   const other = findProduct(wantsWifi ? "hydroloop-manual" : "hydroloop-wifi");
   // Si el modelo recomendado no esta a la venta, se sugiere el otro.
   const product = wanted?.buyable ? wanted : other;
-  const kit = findProduct("kit-caja-de-instalacion");
+  const now = useNow();
+  // En el Buen Fin y en Navidad el kit va de regalo con el equipo: no se suma de pago.
+  const kit = buenFinLive(now) || secondUnitLive(now) ? undefined : findProduct("kit-caja-de-instalacion");
   const copy = product
     ? dict.products.items[product.slug as keyof Dict["products"]["items"]]
     : null;

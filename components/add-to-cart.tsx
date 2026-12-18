@@ -6,7 +6,7 @@ import { useState } from "react";
 import { QuantityStepper } from "@/components/quantity-stepper";
 import { cart } from "@/lib/cart";
 import { useNow } from "@/lib/clock";
-import { buenFinLive, formatMoney } from "@/lib/commerce";
+import { buenFinLive, formatMoney, secondUnitLive } from "@/lib/commerce";
 import type { Dict } from "@/lib/dict";
 import type { Locale } from "@/lib/i18n";
 import { findProduct, type Product } from "@/lib/site";
@@ -29,8 +29,9 @@ export function AddToCart({
   const soldOut = product.stock <= 0;
   // El bundle del kit solo aplica a los equipos, no al kit mismo.
   const now = useNow();
-  // En el Buen Fin el kit va de regalo con cada equipo: no se ofrece de pago.
-  const kit = !product.accessory && !buenFinLive(now) ? findProduct("kit-caja-de-instalacion") : undefined;
+  // En el Buen Fin y en Navidad el kit va de regalo con cada equipo: no se ofrece de pago.
+  const giftKit = buenFinLive(now) || secondUnitLive(now);
+  const kit = !product.accessory && !giftKit ? findProduct("kit-caja-de-instalacion") : undefined;
 
   function addAll(options: { open: boolean }) {
     cart.add(product.id, qty, options);
