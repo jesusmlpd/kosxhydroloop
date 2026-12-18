@@ -112,6 +112,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               <source media="(min-width: 768px)" srcSet={heroDesktop} sizes="(min-width: 1180px) 520px, 45vw" />
               <img
                 {...heroMobile}
+                fetchPriority="high"
+                loading="eager"
                 alt={dict.hero.imageAlt}
                 className="block aspect-[5/3] h-auto w-full object-cover md:aspect-[1000/1069]"
               />

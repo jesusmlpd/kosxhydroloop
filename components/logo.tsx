@@ -13,7 +13,7 @@ export function Logo({ className = "" }: { className?: string }) {
         alt=""
         width={900}
         height={1293}
-        priority
+        sizes="24px"
         className="h-[30px] w-auto"
       />
       <span className="font-display text-[19px] font-bold tracking-[-0.03em]">
