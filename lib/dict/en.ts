@@ -462,6 +462,7 @@ export const en: Dict = {
     body: "One click and the full bundle lands in your cart.",
     includes: "Includes",
     add: "Add bundle",
+    giftKit: "The kit is a gift",
   },
 
   announcement: {
