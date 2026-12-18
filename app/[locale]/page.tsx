@@ -51,14 +51,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const proof = summarize(reviews);
   // Hero: un solo <img> con dos recortes. El de celular lleva la prioridad.
   const { srcSet: heroDesktop } = getImageProps({
-    src: "/media/photos/hero-lavabo.webp",
+    src: "/media/photos/hero-regadera.webp",
     alt: "",
     width: 1000,
     height: 1069,
     sizes: "(min-width: 1180px) 520px, 45vw",
   }).props;
   const heroMobile = getImageProps({
-    src: "/media/photos/hero-lavabo-m.webp",
+    src: "/media/photos/hero-regadera-m.webp",
     alt: "",
     width: 1200,
     height: 720,
@@ -107,22 +107,28 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </div>
 
         <div className="shell relative grid items-center gap-7 pb-12 md:min-h-[620px] md:grid-cols-[1.05fr_0.95fr] md:gap-12 md:py-16">
-          <figure className="relative -mx-5 overflow-hidden md:order-2 md:mx-0 md:rounded-3xl md:shadow-[0_30px_80px_-30px_rgba(0,0,0,0.6)]">
-            <picture>
-              <source media="(min-width: 768px)" srcSet={heroDesktop} sizes="(min-width: 1180px) 520px, 45vw" />
-              <img
-                {...heroMobile}
-                alt={dict.hero.imageAlt}
-                className="block aspect-[5/3] h-auto w-full object-cover md:aspect-[1000/1069]"
-              />
-            </picture>
-            <figcaption>
-              <span className="absolute left-[44%] top-[5%] rounded-full bg-[#04141b]/80 px-2.5 py-1 text-[11.5px] font-semibold text-white backdrop-blur-sm md:left-[40%] md:top-[30%] md:text-[12.5px]">
-                {dict.hero.labelButton} →
-              </span>
-              <span className="absolute left-[39%] top-[80%] rounded-full bg-aqua px-2.5 py-1 text-[11.5px] font-semibold text-[#04141b] md:left-[39%] md:top-[75%] md:text-[12.5px]">
-                ← {dict.hero.labelDevice}
-              </span>
+          <figure className="relative -mx-5 md:order-2 md:mx-0">
+            <div className="overflow-hidden md:rounded-3xl md:shadow-[0_30px_80px_-30px_rgba(0,0,0,0.6)]">
+              <picture>
+                <source media="(min-width: 768px)" srcSet={heroDesktop} sizes="(min-width: 1180px) 520px, 45vw" />
+                <img
+                  {...heroMobile}
+                  alt={dict.hero.imageAlt}
+                  className="block aspect-[5/3] h-auto w-full object-cover md:aspect-[1000/1069]"
+                />
+              </picture>
+            </div>
+            {/* El equipo encima de la foto: que se vea cómo es el producto. */}
+            <Image
+              src="/media/photos/hero-equipo.webp"
+              alt={dict.hero.deviceAlt}
+              width={560}
+              height={609}
+              sizes="(min-width: 768px) 210px, 112px"
+              className="pointer-events-none absolute -bottom-6 right-4 z-10 h-auto w-[112px] drop-shadow-[0_22px_26px_rgba(0,0,0,0.6)] md:-bottom-10 md:-left-8 md:right-auto md:w-[210px]"
+            />
+            <figcaption className="absolute left-4 top-4 rounded-full bg-aqua px-3 py-1.5 text-[12px] font-semibold text-[#04141b] shadow-lg md:bottom-6 md:left-auto md:right-6 md:top-auto md:text-[13.5px]">
+              {dict.hero.labelDevice}
             </figcaption>
           </figure>
 

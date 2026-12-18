@@ -62,9 +62,9 @@ export const en: Dict = {
     msi: "or 3 or 6 interest-free installments with participating cards",
     howLink: "How does it work?",
     waText: "Hi, I'd like to know more about Hydroloop for my shower",
-    imageAlt: "Bathroom sink with Hydroloop installed underneath and the start button on the wall",
-    labelButton: "Start button",
-    labelDevice: "Hydroloop® goes under the sink",
+    imageAlt: "Happy woman under the shower with the water already hot",
+    deviceAlt: "Hydroloop® unit: white box installed under the sink",
+    labelDevice: "Hydroloop® goes under the sink, no remodeling",
     note: "Shipping across Mexico · Up to 2 year warranty · Card, 3 or 6 installments, OXXO and SPEI",
     scroll: "Scroll to see the savings",
     chips: [
