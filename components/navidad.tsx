@@ -49,9 +49,9 @@ function Clock({ msLeft }: { msLeft: number }) {
           [seconds, "s"],
         ] as const
       ).map(([value, unit]) => (
-        <span key={unit} className="min-w-[52px] rounded-xl border border-[#f5c451]/40 bg-black/35 px-2 py-2">
-          <span className="block font-display text-[22px] font-bold tabular-nums leading-none text-[#f5c451]">{pad(value)}</span>
-          <span className="text-[10px] uppercase text-white/60">{unit}</span>
+        <span key={unit} className="min-w-[40px] rounded-lg border border-[#f5c451]/40 bg-black/35 px-1.5 py-1">
+          <span className="block font-display text-[17px] font-bold tabular-nums leading-none text-[#f5c451]">{pad(value)}</span>
+          <span className="text-[9px] uppercase text-white/60">{unit}</span>
         </span>
       ))}
     </span>
@@ -70,39 +70,40 @@ export function NavidadHero({ locale, dict }: { locale: Locale; dict: Dict }) {
   const text = dict.navidad;
   const monthly = fromMonthly(locale);
 
+  // Compacta: una franja de ~150 px en escritorio para que la portada se vea sin bajar.
   return (
     <section aria-label={text.title} className="relative overflow-hidden bg-[radial-gradient(90%_140%_at_85%_10%,#1f6b45_0%,#0d3b27_45%,#06200f_100%)] text-white">
       <Lights />
-      <div className="shell grid items-center gap-8 py-10 md:grid-cols-[1.3fr_1fr] md:py-14">
-        <div>
-          <p className="inline-block rounded-md px-3 py-1 font-display text-[13px] font-extrabold uppercase tracking-[0.16em] text-white" style={{ backgroundColor: RED }}>
-            {lastDay ? text.lastDay : text.title}
+      <div className="shell flex flex-col gap-4 py-5 md:flex-row md:items-center md:justify-between md:gap-8 md:py-6">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p className="rounded-md px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-[0.16em] text-white" style={{ backgroundColor: RED }}>
+              {lastDay ? text.lastDay : text.title}
+            </p>
+            <p className="font-display text-[clamp(26px,3.4vw,40px)] font-extrabold leading-none tracking-tight">
+              <span style={{ color: GOLD }}>{percentOff}%</span> {text.offWord}
+              <span className="ml-2 text-[clamp(16px,1.8vw,22px)] font-bold">{all ? text.allHeadline : text.headline}</span>
+            </p>
+          </div>
+          <p className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] text-white/85 md:text-[14.5px]">
+            <span><span aria-hidden="true">🎁 </span>{text.kit}</span>
+            <span>
+              <span aria-hidden="true">💳 </span>
+              <strong style={{ color: GOLD }}>{text.msi}</strong>
+              {monthly ? ` · ${fill(text.msiFrom, { monthly })}` : ""}
+            </span>
+            <span><span aria-hidden="true">🚚 </span>{text.shipping}</span>
           </p>
-          <p className="mt-4 font-display text-[clamp(54px,11vw,128px)] font-extrabold leading-[0.9] tracking-tight">
-            <span style={{ color: GOLD }}>{percentOff}%</span> {text.offWord}
-          </p>
-          <p className="mt-2 font-display text-[clamp(20px,3vw,30px)] font-bold">{all ? text.allHeadline : text.headline}</p>
-          <ul className="mt-4 space-y-1.5 text-[clamp(15px,1.8vw,18px)] text-white/90">
-            <li className="flex gap-2"><span aria-hidden="true">🎁</span><span>{text.kit}</span></li>
-            <li className="flex gap-2">
-              <span aria-hidden="true">💳</span>
-              <span>
-                <strong style={{ color: GOLD }}>{text.msi}</strong>
-                {monthly ? ` · ${fill(text.msiFrom, { monthly })}` : ""}
-              </span>
-            </li>
-            <li className="flex gap-2"><span aria-hidden="true">🚚</span><span>{text.shipping}</span></li>
-          </ul>
+          <p className="mt-1.5 hidden text-[11.5px] text-white/55 md:block">{fill(all ? text.allNote : text.note, { date: endDay(endsAt, locale) })}</p>
         </div>
-        <div className="flex flex-col items-start gap-5 md:items-end">
+        <div className="flex shrink-0 items-center gap-3 md:gap-4">
           <div>
-            <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-white/60">{text.endsIn}</p>
+            <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/60">{text.endsIn}</p>
             <Clock msLeft={msLeft} />
           </div>
-          <Link href={localePath(locale, "/products")} className="btn text-black hover:brightness-95" style={{ backgroundColor: GOLD }}>
+          <Link href={localePath(locale, "/products")} className="btn self-end text-black hover:brightness-95" style={{ backgroundColor: GOLD }}>
             {text.cta}
           </Link>
-          <p className="max-w-xs text-[12px] text-white/60 md:text-right">{fill(all ? text.allNote : text.note, { date: endDay(endsAt, locale) })}</p>
         </div>
       </div>
       <Lights />
