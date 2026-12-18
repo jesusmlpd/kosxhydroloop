@@ -53,7 +53,9 @@ export default async function Page({
   const base = CODE_DEFAULTS.products[id];
   const copyBase = { es: factory("es"), en: factory("en") };
   const uploaded = kvAvailable() ? await listImages().catch(() => []) : [];
-  const library = [...new Set([...uploaded, ...products.flatMap((item) => CODE_DEFAULTS.products[item.id].gallery)])];
+  // Fotos que salieron de la galería el 18 dic: siguen a la mano por si se quieren regresar.
+  const retired = ["equipo-3", "equipo-4", "equipo-5", "equipo-6", "laminador"].map((name) => `/media/gallery/${name}.webp`);
+  const library = [...new Set([...uploaded, ...products.flatMap((item) => CODE_DEFAULTS.products[item.id].gallery), ...retired])];
   const title = settings.products[id]?.copy?.es?.name ?? copyBase.es.name;
 
   return (
