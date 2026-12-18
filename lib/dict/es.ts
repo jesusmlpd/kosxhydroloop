@@ -63,9 +63,9 @@ export const es = {
     msi: "o 3 y 6 meses sin intereses con tarjetas participantes",
     howLink: "¿Cómo funciona?",
     waText: "Hola, quiero saber más de Hydroloop para mi regadera",
-    imageAlt: "Lavabo con el Hydroloop instalado debajo y el botón de inicio en la pared",
-    labelButton: "Botón de inicio",
-    labelDevice: "Hydroloop® va debajo del lavabo",
+    imageAlt: "Mujer feliz bajo la regadera con el agua ya caliente",
+    deviceAlt: "Equipo Hydroloop®: caja blanca que se instala debajo del lavabo",
+    labelDevice: "Hydroloop® va debajo del lavabo, sin obra",
     note: "Envío a todo México · Garantía de hasta 2 años · Pago con tarjeta, 3 y 6 MSI, OXXO y SPEI",
     scroll: "Baja para ver el ahorro",
     chips: [
